@@ -1,0 +1,58 @@
+## .NET & Derleme Çıktıları
+[Bb]in/
+[Oo]bj/
+[Ll]og/
+[Ll]ogs/
+*.user
+*.userosscache
+*.suo
+*.userprefs
+*.cache
+*.nupkg
+*.snupkg
+project.lock.json
+project.fragment.lock.json
+artifacts/
+
+## Visual Studio & VS Code
+.vs/
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+*.code-workspace
+.ionide/
+
+## Gizli Ayarlar ve Bağlantı Dizeleri
+appsettings.Development.json
+appsettings.*.local.json
+secrets.json
+.env
+.env.*
+*.pem
+*.key
+
+## PostgreSQL & Veritabanı Yedekleri / Geçici Dosyalar
+*.sql.gz
+*.dump
+*.backup
+pgdata/
+postgres-data/
+
+## Kullanıcı Yüklemeleri 
+wwwroot/uploads/*
+!wwwroot/uploads/.gitkeep
+
+## Test & Kapsam Raporları
+[Tt]est[Rr]esult*/
+[Bb]uild[Ll]og.*
+coverage/
+*.coverage
+*.coveragexml
+
+## İşletim Sistemi Dosyaları
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+.DS_Store
