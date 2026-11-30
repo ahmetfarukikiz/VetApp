@@ -1,4 +1,97 @@
-﻿// Please see documentation at https://learn.microsoft.com/aspnet/core/client-side/bundling-and-minification
-// for details on configuring this project to bundle and minify static web assets.
+﻿document.addEventListener('DOMContentLoaded', function () {
+    const STORAGE_KEY = 'vetapp.sidebar.open';
+    const root = document.documentElement;
+    const toggleBtn = document.getElementById('sidebarToggleBtn');
+    const backdrop = document.getElementById('sidebarBackdrop');
 
-// Write your JavaScript code.
+    // İlk boyama sonrası geçiş animasyonunu tekrar aktif et (sayfa geçişinde titreme önlenir)
+    requestAnimationFrame(function () {
+        root.classList.remove('sidebar-no-transition');
+    });
+
+    function syncAria() {
+        if (toggleBtn) {
+            toggleBtn.setAttribute('aria-expanded', root.classList.contains('sidebar-is-open') ? 'true' : 'false');
+        }
+    }
+
+    function setSidebarOpen(isOpen, persist) {
+        root.classList.toggle('sidebar-is-open', isOpen);
+        syncAria();
+
+        if (persist && window.innerWidth >= 992) {
+            localStorage.setItem(STORAGE_KEY, isOpen ? 'true' : 'false');
+        }
+
+        if (typeof AOS !== 'undefined') {
+            setTimeout(function () {
+                AOS.refresh();
+            }, 280);
+        }
+    }
+
+    syncAria();
+
+    if (toggleBtn) {
+        toggleBtn.addEventListener('click', function () {
+            const nextState = !root.classList.contains('sidebar-is-open');
+            setSidebarOpen(nextState, true);
+        });
+    }
+
+    if (backdrop) {
+        backdrop.addEventListener('click', function () {
+            setSidebarOpen(false, false);
+        });
+    }
+
+    document.querySelectorAll('[data-sidebar-open]').forEach(function (el) {
+        el.addEventListener('click', function () {
+            const nextState = !root.classList.contains('sidebar-is-open');
+            setSidebarOpen(nextState, true);
+        });
+    });
+
+    document.querySelectorAll('[data-sidebar-close]').forEach(function (el) {
+        el.addEventListener('click', function () {
+            setSidebarOpen(false, true);
+        });
+    });
+
+    // Çıkış yapıldığında sol menü tercihini sıfırla ki bir sonraki yeni girişte kapalı başlasın
+    document.querySelectorAll('form[action$="/Account/Logout"]').forEach(function (form) {
+        form.addEventListener('submit', function () {
+            localStorage.removeItem(STORAGE_KEY);
+        });
+    });
+
+    // AOS (Animate On Scroll) yüklüyse hafif ve akıcı kaydırma animasyonlarını başlat
+    if (typeof AOS !== 'undefined') {
+        AOS.init({
+            duration: 600,
+            easing: 'ease-out-cubic',
+            once: true,
+            offset: 60
+        });
+    }
+
+    // Giriş / Kayıt formlarında şifre göster-gizle butonları
+    document.querySelectorAll('[data-toggle-password]').forEach(function (button) {
+        button.addEventListener('click', function () {
+            const targetId = button.getAttribute('data-toggle-password');
+            const input = document.getElementById(targetId);
+            const icon = button.querySelector('i');
+            if (!input || !icon) return;
+
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.classList.remove('bi-eye');
+                icon.classList.add('bi-eye-slash');
+            } else {
+                input.type = 'password';
+                icon.classList.remove('bi-eye-slash');
+                icon.classList.add('bi-eye');
+            }
+        });
+    });
+});

@@ -1,8 +1,342 @@
-﻿@{
-    ViewData["Title"] = "Home Page";
+﻿@model VetApp.Models.ViewModels.Home.HomeIndexViewModel
+@{
+    ViewData["Title"] = "Ana Sayfa";
+    var isAuthenticated = User.Identity?.IsAuthenticated == true;
+
+    string GetServiceIcon(string serviceName)
+    {
+        var lower = serviceName.ToLowerInvariant();
+        if (lower.Contains("papağan") || lower.Contains("kanatlı")) return "bi-feather";
+        if (lower.Contains("aşı")) return "bi-shield-plus";
+        if (lower.Contains("diş")) return "bi-stars";
+        if (lower.Contains("kısır") || lower.Contains("operasyon")) return "bi-bandaid";
+        if (lower.Contains("dermatoloji")) return "bi-droplet-half";
+        if (lower.Contains("tıraş") || lower.Contains("bakım")) return "bi-scissors";
+        return "bi-heart-pulse";
+    }
+
+    string GetInitials(string fullName)
+    {
+        var parts = fullName
+            .Split(' ', StringSplitOptions.RemoveEmptyEntries)
+            .Where(p => !p.EndsWith('.'))
+            .Take(2)
+            .Select(p => char.ToUpperInvariant(p[0]));
+        var result = string.Concat(parts);
+        return string.IsNullOrWhiteSpace(result) ? "DR" : result;
+    }
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
-</div>
+<!-- 1. HERO: Karşılama & Randevu Al -->
+<section class="vet-hero mb-5" data-aos="fade-up">
+    <div class="row align-items-center gy-4">
+        <div class="col-lg-7">
+            <div class="vet-status-pill mb-3">
+                <span class="vet-status-dot @(Model.IsOpenNow ? "open" : "closed")"></span>
+                <span>@Model.TodayStatusText</span>
+            </div>
+
+            <h1 class="display-5 fw-bold mb-3">@Model.ClinicName</h1>
+            <p class="lead opacity-90 mb-4" style="max-width: 600px;">
+                @Model.ClinicDescription
+            </p>
+
+            <div class="d-flex flex-wrap gap-3">
+                @if (!isAuthenticated)
+                {
+                    <a class="btn btn-vet-accent btn-lg px-4" asp-controller="Account" asp-action="Register">
+                        <i class="bi bi-calendar-check-fill me-2"></i>Randevu Al
+                    </a>
+                }
+                else if (User.IsInRole(Roles.Member))
+                {
+                    <button type="button" class="btn btn-vet-accent btn-lg px-4" data-sidebar-open>
+                        <i class="bi bi-calendar-plus-fill me-2"></i>Randevu &amp; Hesap Panelim
+                    </button>
+                }
+                else
+                {
+                    <button type="button" class="btn btn-vet-accent btn-lg px-4" data-sidebar-open>
+                        <i class="bi bi-layout-sidebar me-2"></i>Yönetim Panelini Aç
+                    </button>
+                }
+
+                <a class="btn btn-outline-light btn-lg px-4 rounded-3 fw-semibold" href="#veterinerler">
+                    <i class="bi bi-people-fill me-2"></i>Veterinerlerimizi İncele
+                </a>
+            </div>
+        </div>
+
+        <div class="col-lg-5">
+            <div class="vet-hero-stat-card">
+                <p class="text-uppercase small fw-bold opacity-75 mb-3">Klinik Özeti</p>
+                <div class="row g-3 text-center">
+                    <div class="col-4">
+                        <div class="fs-2 fw-bold">@Model.Veterinarians.Count</div>
+                        <small class="opacity-75">Uzman Hekim</small>
+                    </div>
+                    <div class="col-4 border-start border-end border-white border-opacity-25">
+                        <div class="fs-2 fw-bold">@Model.Services.Count</div>
+                        <small class="opacity-75">Klinik Hizmeti</small>
+                    </div>
+                    <div class="col-4">
+                        <div class="fs-2 fw-bold">@Model.SpecialtyCount</div>
+                        <small class="opacity-75">Uzmanlık Alanı</small>
+                    </div>
+                </div>
+                <hr class="border-white border-opacity-25 my-3" />
+                <div class="d-flex align-items-center gap-2 small opacity-90">
+                    <i class="bi bi-geo-alt-fill" style="color: #F6B27B;"></i>
+                    <span>@Model.Address</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- 2. HAKKIMIZDA & NASIL ÇALIŞIR -->
+<section id="hakkimizda" class="py-5">
+    <div class="text-center mb-5" data-aos="fade-up">
+        <span class="vet-section-eyebrow">Hakkımızda &amp; Süreç</span>
+        <h2 class="vet-section-title display-6">3 Basit Adımda Sağlıklı Takip</h2>
+        <p class="text-muted mx-auto" style="max-width: 620px;">
+            Kedi, köpek ve papağan dostlarınızın muayene, aşı takvimi ve randevu süreçlerini tek çatı altında güvenle yönetin.
+        </p>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-md-4" data-aos="fade-up" data-aos-delay="50">
+            <div class="vet-card p-4 h-100">
+                <div class="vet-icon-box mb-3">
+                    <i class="bi bi-person-check-fill"></i>
+                </div>
+                <h5 class="fw-bold mb-2">1. Hesabınızı Oluşturun</h5>
+                <p class="text-muted mb-0">
+                    Dakikalar içinde üye olun, iletişim bilgilerinizi güvenle kaydedin ve kişisel panelinize erişin.
+                </p>
+            </div>
+        </div>
+        <div class="col-md-4" data-aos="fade-up" data-aos-delay="120">
+            <div class="vet-card p-4 h-100">
+                <div class="vet-icon-box accent mb-3">
+                    <i class="bi bi-clipboard2-heart-fill"></i>
+                </div>
+                <h5 class="fw-bold mb-2">2. Evcil Dostunuzu Ekleyin</h5>
+                <p class="text-muted mb-0">
+                    Tür, ırk, kilo ve doğum tarihini kaydedin; veteriner hekimlerin girdiği aşı takvimini ve muayene notlarını takip edin.
+                </p>
+            </div>
+        </div>
+        <div class="col-md-4" data-aos="fade-up" data-aos-delay="190">
+            <div class="vet-card p-4 h-100">
+                <div class="vet-icon-box mb-3">
+                    <i class="bi bi-calendar2-check-fill"></i>
+                </div>
+                <h5 class="fw-bold mb-2">3. Uygun Hekim &amp; Saat Seçin</h5>
+                <p class="text-muted mb-0">
+                    Hizmet süresine ve hekim müsaitliğine göre çakışmasız randevu oluşturun, onay durumunu canlı izleyin.
+                </p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- 3. HİZMETLERİMİZ -->
+<section id="hizmetler" class="py-5">
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end mb-4 gap-2" data-aos="fade-up">
+        <div>
+            <span class="vet-section-eyebrow">Hizmet Kataloğu</span>
+            <h2 class="vet-section-title display-6 mb-0">Sunduğumuz Klinik Hizmetler</h2>
+        </div>
+        <p class="text-muted mb-0">Güncel süre ve ücret bilgileriyle şeffaf hizmet</p>
+    </div>
+
+    <div class="row g-4">
+        @foreach (var service in Model.Services)
+        {
+            <div class="col-md-6 col-lg-3" data-aos="fade-up">
+                <div class="vet-card p-4 h-100 d-flex flex-column justify-content-between">
+                    <div>
+                        <div class="vet-icon-box mb-3">
+                            <i class="bi @GetServiceIcon(service.Name)"></i>
+                        </div>
+                        <h5 class="fw-bold mb-2">@service.Name</h5>
+                        <p class="text-muted small mb-3">@service.Description</p>
+                    </div>
+                    <div class="d-flex align-items-center justify-content-between pt-3 border-top">
+                        <span class="vet-duration-badge">
+                            <i class="bi bi-clock me-1"></i>@service.DurationMinutes dk
+                        </span>
+                        <span class="vet-price-badge">
+                            @service.Price.ToString("N0") ₺
+                        </span>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+</section>
+
+<!-- 4. VETERİNER HEKİMLERİMİZ -->
+<section id="veterinerler" class="py-5">
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end mb-4 gap-2" data-aos="fade-up">
+        <div>
+            <span class="vet-section-eyebrow">Uzman Kadromuz</span>
+            <h2 class="vet-section-title display-6 mb-0">Veteriner Hekimlerimiz</h2>
+        </div>
+        <span class="text-muted small">
+            <i class="bi bi-funnel me-1"></i>Detaylı arama ve saat filtreleme sayfası Modül 7'de açılacaktır
+        </span>
+    </div>
+
+    <div class="row g-4">
+        @foreach (var vet in Model.Veterinarians)
+        {
+            <div class="col-lg-4" data-aos="fade-up">
+                <div class="vet-card p-4 h-100 d-flex flex-column justify-content-between">
+                    <div>
+                        <div class="d-flex align-items-center gap-3 mb-3">
+                            @if (!string.IsNullOrWhiteSpace(vet.ProfilePhotoPath))
+                            {
+                                <img src="@vet.ProfilePhotoPath" alt="@vet.FullName" class="vet-doctor-avatar" />
+                            }
+                            else
+                            {
+                                <div class="vet-doctor-avatar">@GetInitials(vet.FullName)</div>
+                            }
+                            <div>
+                                <h5 class="fw-bold mb-1">@vet.FullName</h5>
+                                <small class="text-muted">Veteriner Hekim</small>
+                            </div>
+                        </div>
+
+                        <div class="d-flex flex-wrap gap-1 mb-3">
+                            @foreach (var spec in vet.Specialties)
+                            {
+                                <span class="vet-specialty-pill">@spec</span>
+                            }
+                        </div>
+
+                        <p class="text-muted small mb-3">@vet.Bio</p>
+                    </div>
+
+                    <div class="pt-3 border-top">
+                        <small class="text-muted d-block mb-2 fw-semibold">
+                            <i class="bi bi-calendar3 me-1"></i>Çalışma Günleri
+                        </small>
+                        <div class="d-flex flex-wrap gap-1">
+                            @foreach (var day in vet.WorkingDaysShort)
+                            {
+                                <span class="vet-day-pill">@day</span>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+</section>
+
+<!-- 5. İLETİŞİM & 7 GÜNLÜK ÇALIŞMA SAATLERİ -->
+<section id="iletisim" class="py-5">
+    <div class="text-center mb-5" data-aos="fade-up">
+        <span class="vet-section-eyebrow">İletişim &amp; Saatler</span>
+        <h2 class="vet-section-title display-6">Bize Ulaşın</h2>
+    </div>
+
+    <div class="row g-4 align-items-stretch">
+        <div class="col-lg-5" data-aos="fade-up">
+            <div class="vet-card p-4 h-100 d-flex flex-column justify-content-between">
+                <div>
+                    <h4 class="fw-bold mb-3" style="color: var(--vet-primary);">@Model.ClinicName</h4>
+                    <p class="text-muted mb-4">
+                        Randevu, acil durum danışmanlığı ve klinik hizmetlerimiz hakkında bilgi almak için bizimle iletişime geçebilirsiniz.
+                    </p>
+
+                    <div class="d-flex align-items-start gap-3 mb-3">
+                        <div class="vet-icon-box flex-shrink-0" style="width: 42px; height: 42px; font-size: 1.1rem;">
+                            <i class="bi bi-geo-alt-fill"></i>
+                        </div>
+                        <div>
+                            <div class="fw-semibold small text-muted">Adres</div>
+                            <div>@Model.Address</div>
+                        </div>
+                    </div>
+
+                    <div class="d-flex align-items-start gap-3 mb-3">
+                        <div class="vet-icon-box flex-shrink-0" style="width: 42px; height: 42px; font-size: 1.1rem;">
+                            <i class="bi bi-telephone-fill"></i>
+                        </div>
+                        <div>
+                            <div class="fw-semibold small text-muted">Telefon</div>
+                            <div>@Model.Phone</div>
+                        </div>
+                    </div>
+
+                    <div class="d-flex align-items-start gap-3">
+                        <div class="vet-icon-box flex-shrink-0" style="width: 42px; height: 42px; font-size: 1.1rem;">
+                            <i class="bi bi-envelope-fill"></i>
+                        </div>
+                        <div>
+                            <div class="fw-semibold small text-muted">E-posta</div>
+                            <div>@Model.Email</div>
+                        </div>
+                    </div>
+                </div>
+
+                @if (!isAuthenticated)
+                {
+                    <div class="mt-4 pt-3 border-top">
+                        <a class="btn btn-vet-primary w-100 py-2" asp-controller="Account" asp-action="Register">
+                            <i class="bi bi-person-plus-fill me-2"></i>Hemen Üye Ol &amp; Randevu Al
+                        </a>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <div class="col-lg-7" data-aos="fade-up" data-aos-delay="100">
+            <div class="vet-card p-4 h-100">
+                <div class="d-flex align-items-center justify-content-between mb-3">
+                    <h4 class="fw-bold mb-0" style="color: var(--vet-primary);">
+                        <i class="bi bi-clock-history me-2"></i>Haftalık Çalışma Saatleri
+                    </h4>
+                    <span class="badge rounded-pill @(Model.IsOpenNow ? "text-bg-success" : "text-bg-secondary")">
+                        @(Model.IsOpenNow ? "Açık" : "Kapalı")
+                    </span>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table table-borderless align-middle mb-0">
+                        <tbody>
+                            @foreach (var day in Model.WorkingHours)
+                            {
+                                <tr class="border-bottom @(day.IsToday ? "vet-hours-row-today" : "")">
+                                    <td class="py-2 ps-3 rounded-start">
+                                        @day.DayName
+                                        @if (day.IsToday)
+                                        {
+                                            <span class="badge ms-2" style="background-color: var(--vet-accent);">Bugün</span>
+                                        }
+                                    </td>
+                                    <td class="py-2 pe-3 text-end rounded-end">
+                                        @if (day.IsOpen)
+                                        {
+                                            <span style="color: var(--vet-success);">
+                                                @day.OpenTime.ToString("HH:mm") - @day.CloseTime.ToString("HH:mm")
+                                            </span>
+                                        }
+                                        else
+                                        {
+                                            <span class="text-muted">Kapalı</span>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>

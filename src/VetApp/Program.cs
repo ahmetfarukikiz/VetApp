@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using VetApp.Authentication;
 using VetApp.Data;
 using VetApp.Entities;
 using VetApp.Services;
@@ -34,7 +35,8 @@ builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
         options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(1);
     })
     .AddEntityFrameworkStores<ApplicationDbContext>()
-    .AddDefaultTokenProviders();
+    .AddDefaultTokenProviders()
+    .AddClaimsPrincipalFactory<ApplicationUserClaimsPrincipalFactory>();
 
 builder.Services.ConfigureApplicationCookie(options =>
 {
@@ -53,6 +55,7 @@ builder.Services.Configure<SecurityStampValidatorOptions>(options =>
 
 // İş Mantığı Servisleri
 builder.Services.AddScoped<UserDeactivationService>();
+builder.Services.AddScoped<HomeService>();
 
 builder.Services.AddControllersWithViews();
 

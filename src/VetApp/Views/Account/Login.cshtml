@@ -1,0 +1,89 @@
+@model VetApp.Models.ViewModels.Account.LoginViewModel
+@{
+    ViewData["Title"] = "Giriş Yap";
+}
+
+<div class="vet-auth-wrapper" data-aos="fade-up">
+    <div class="vet-auth-card">
+        <div class="row g-0">
+            <!-- Sol Marka & Bilgilendirme Sütunu -->
+            <div class="col-lg-5 vet-auth-brand-col">
+                <div>
+                    <div class="d-inline-flex align-items-center gap-2 mb-4 px-3 py-2 rounded-pill" style="background: rgba(255,255,255,0.14);">
+                        <i class="bi bi-heart-pulse-fill" style="color: #F6B27B;"></i>
+                        <span class="small fw-semibold">İkizler Veteriner Kliniği</span>
+                    </div>
+                    <h2 class="fw-bold mb-3">Tekrar Hoş Geldiniz</h2>
+                    <p class="opacity-85 mb-4">
+                        Üye, Veteriner veya Admin hesabınızla giriş yaparak randevularınızı ve hasta kayıtlarınızı güvenle yönetebilirsiniz.
+                    </p>
+                </div>
+
+                <div class="small opacity-85">
+                    <div class="d-flex align-items-center gap-2 mb-2">
+                        <i class="bi bi-check-circle-fill" style="color: #4CE0B3;"></i>
+                        <span>Çakışmasız akıllı randevu sistemi</span>
+                    </div>
+                    <div class="d-flex align-items-center gap-2 mb-2">
+                        <i class="bi bi-check-circle-fill" style="color: #4CE0B3;"></i>
+                        <span>Güncel aşı takvimi ve muayene notları</span>
+                    </div>
+                    <div class="d-flex align-items-center gap-2">
+                        <i class="bi bi-check-circle-fill" style="color: #4CE0B3;"></i>
+                        <span>Rol bazlı güvenli kişisel panel</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sağ Form Sütunu -->
+            <div class="col-lg-7 vet-auth-form-col">
+                <h3 class="fw-bold mb-1">Hesabınıza Giriş Yapın</h3>
+                <p class="text-muted mb-4">Devam etmek için e-posta ve şifrenizi girin.</p>
+
+                <form asp-action="Login" method="post" novalidate>
+                    @Html.AntiForgeryToken()
+                    <input asp-for="ReturnUrl" type="hidden" />
+
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small rounded-3"></div>
+
+                    <div class="mb-3">
+                        <label asp-for="Email" class="form-label fw-semibold"></label>
+                        <input asp-for="Email" class="form-control" placeholder="ornek@mail.com" autocomplete="username" />
+                        <span asp-validation-for="Email" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Password" class="form-label fw-semibold"></label>
+                        <div class="input-group">
+                            <input asp-for="Password" id="loginPassword" class="form-control" placeholder="Şifrenizi girin" autocomplete="current-password" />
+                            <button type="button" class="btn btn-password-toggle" data-toggle-password="loginPassword" aria-label="Şifreyi göster veya gizle">
+                                <i class="bi bi-eye"></i>
+                            </button>
+                        </div>
+                        <span asp-validation-for="Password" class="text-danger small"></span>
+                    </div>
+
+                    <div class="form-check mb-4">
+                        <input asp-for="RememberMe" class="form-check-input" />
+                        <label asp-for="RememberMe" class="form-check-label text-muted"></label>
+                    </div>
+
+                    <button type="submit" class="btn btn-vet-primary w-100 py-2 fs-6">
+                        <i class="bi bi-box-arrow-in-right me-2"></i>Giriş Yap
+                    </button>
+                </form>
+
+                <div class="text-center mt-4 pt-3 border-top">
+                    <span class="text-muted">Henüz üye değil misiniz?</span>
+                    <a asp-action="Register" asp-route-returnUrl="@Model.ReturnUrl" class="fw-semibold ms-1" style="color: var(--vet-primary);">
+                        Hesap Oluşturun
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
