@@ -1,5 +1,8 @@
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using VetApp.Data;
+using VetApp.Entities;
+using VetApp.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -11,13 +14,55 @@ if (string.IsNullOrWhiteSpace(connectionString))
         "Lütfen appsettings.Development.json veya User Secrets içinde PostgreSQL bağlantınızı yapılandırın.");
 }
 
-// Add services to the container.
+// Veritabanı
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseNpgsql(connectionString));
+
+// ASP.NET Core Identity ve Güvenlik Kuralları
+builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
+    {
+        options.Password.RequiredLength = 6;
+        options.Password.RequireDigit = true;
+        options.Password.RequireLowercase = true;
+        options.Password.RequireUppercase = false;
+        options.Password.RequireNonAlphanumeric = false;
+
+        options.User.RequireUniqueEmail = true;
+
+        options.Lockout.AllowedForNewUsers = true;
+        options.Lockout.MaxFailedAccessAttempts = 5;
+        options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(1);
+    })
+    .AddEntityFrameworkStores<ApplicationDbContext>()
+    .AddDefaultTokenProviders();
+
+builder.Services.ConfigureApplicationCookie(options =>
+{
+    options.LoginPath = "/Account/Login";
+    options.LogoutPath = "/Account/Logout";
+    options.AccessDeniedPath = "/Account/AccessDenied";
+    options.SlidingExpiration = true;
+    options.ExpireTimeSpan = TimeSpan.FromHours(8);
+});
+
+// Soft Delete / Şifre değişiminde SecurityStamp değiştiği anda aktif oturumun düşmesi için:
+builder.Services.Configure<SecurityStampValidatorOptions>(options =>
+{
+    options.ValidationInterval = TimeSpan.Zero;
+});
+
+// İş Mantığı Servisleri
+builder.Services.AddScoped<UserDeactivationService>();
 
 builder.Services.AddControllersWithViews();
 
 var app = builder.Build();
+
+// Başlangıç verilerini (Roller, Admin, Klinik, Örnek Veteriner/Üye/Randevu) yükle
+if (!EF.IsDesignTime)
+{
+    await DbInitializer.SeedAsync(app.Services);
+}
 
 // Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())
@@ -30,6 +75,7 @@ if (!app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 app.UseRouting();
 
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapStaticAssets();
