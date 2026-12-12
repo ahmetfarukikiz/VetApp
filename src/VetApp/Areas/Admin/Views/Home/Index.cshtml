@@ -1,5 +1,109 @@
-﻿@*
-    For more information on enabling MVC for empty projects, visit https://go.microsoft.com/fwlink/?LinkID=397860
-*@
+﻿@model AdminDashboardViewModel
 @{
+    ViewData["Title"] = "Admin Paneli";
 }
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <span class="vet-section-eyebrow mb-1">Admin Paneli</span>
+        <h2 class="vet-section-title mb-0">@Model.ClinicName — Yönetim Merkezi</h2>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-area="Admin" asp-controller="Clinic" asp-action="Index" class="btn btn-vet-outline btn-sm px-3 py-2">
+            <i class="bi bi-building-gear me-1"></i>Klinik &amp; Saatler
+        </a>
+        <a asp-area="Admin" asp-controller="Services" asp-action="Create" class="btn btn-vet-primary btn-sm px-3 py-2">
+            <i class="bi bi-plus-lg me-1"></i>Yeni Hizmet Ekle
+        </a>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-sm-6 col-xl-3">
+        <div class="vet-card p-4 h-100">
+            <div class="d-flex align-items-center justify-content-between mb-3">
+                <span class="text-muted small fw-semibold">Aktif Hizmetler</span>
+                <span class="vet-icon-box" style="width: 40px; height: 40px; font-size: 1.1rem;">
+                    <i class="bi bi-list-check"></i>
+                </span>
+            </div>
+            <div class="fs-2 fw-bold" style="color: var(--vet-primary);">@Model.ActiveServiceCount</div>
+            <small class="text-muted">@Model.PassiveServiceCount pasif kayıt</small>
+        </div>
+    </div>
+
+    <div class="col-sm-6 col-xl-3">
+        <div class="vet-card p-4 h-100">
+            <div class="d-flex align-items-center justify-content-between mb-3">
+                <span class="text-muted small fw-semibold">Aktif Veterinerler</span>
+                <span class="vet-icon-box" style="width: 40px; height: 40px; font-size: 1.1rem;">
+                    <i class="bi bi-person-vcard"></i>
+                </span>
+            </div>
+            <div class="fs-2 fw-bold" style="color: var(--vet-primary);">@Model.ActiveVeterinarianCount</div>
+            <small class="text-muted">Klinikte görevli hekim</small>
+        </div>
+    </div>
+
+    <div class="col-sm-6 col-xl-3">
+        <div class="vet-card p-4 h-100">
+            <div class="d-flex align-items-center justify-content-between mb-3">
+                <span class="text-muted small fw-semibold">Kayıtlı Üyeler</span>
+                <span class="vet-icon-box" style="width: 40px; height: 40px; font-size: 1.1rem;">
+                    <i class="bi bi-people"></i>
+                </span>
+            </div>
+            <div class="fs-2 fw-bold" style="color: var(--vet-primary);">@Model.ActiveMemberCount</div>
+            <small class="text-muted">Aktif hayvan sahibi</small>
+        </div>
+    </div>
+
+    <div class="col-sm-6 col-xl-3">
+        <div class="vet-card p-4 h-100">
+            <div class="d-flex align-items-center justify-content-between mb-3">
+                <span class="text-muted small fw-semibold">Onay Bekleyen</span>
+                <span class="vet-icon-box accent" style="width: 40px; height: 40px; font-size: 1.1rem;">
+                    <i class="bi bi-hourglass-split"></i>
+                </span>
+            </div>
+            <div class="fs-2 fw-bold" style="color: var(--vet-accent);">@Model.PendingAppointmentCount</div>
+            <small class="text-muted">Bekleyen randevu</small>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-md-6">
+        <div class="vet-card p-4 h-100 d-flex flex-column justify-content-between">
+            <div>
+                <div class="vet-icon-box mb-3">
+                    <i class="bi bi-building-gear"></i>
+                </div>
+                <h5 class="fw-bold mb-2">Klinik Bilgileri &amp; Çalışma Saatleri</h5>
+                <p class="text-muted small mb-4">
+                    Kliniğin adını, açıklamasını, iletişim bilgilerini ve haftanın 7 gününe ait açılış–kapanış saatlerini güncelleyin.
+                </p>
+            </div>
+            <a asp-area="Admin" asp-controller="Clinic" asp-action="Index" class="btn btn-vet-primary align-self-start">
+                Ayarları Yönet <i class="bi bi-arrow-right ms-1"></i>
+            </a>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="vet-card p-4 h-100 d-flex flex-column justify-content-between">
+            <div>
+                <div class="vet-icon-box accent mb-3">
+                    <i class="bi bi-list-check"></i>
+                </div>
+                <h5 class="fw-bold mb-2">Hizmet Kataloğu (CRUD)</h5>
+                <p class="text-muted small mb-4">
+                    Muayene, aşı, cerrahi ve papağan bakım hizmetlerinin ad, süre ve ücretlerini yönetin; geçmiş randevulu hizmetler güvenle pasife alınır.
+                </p>
+            </div>
+            <a asp-area="Admin" asp-controller="Services" asp-action="Index" class="btn btn-vet-primary align-self-start">
+                Hizmetleri Yönet <i class="bi bi-arrow-right ms-1"></i>
+            </a>
+        </div>
+    </div>
+</div>

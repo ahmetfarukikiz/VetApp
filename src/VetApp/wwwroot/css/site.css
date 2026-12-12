@@ -301,6 +301,12 @@ html.sidebar-no-transition .vet-content-area {
     color: var(--vet-primary);
 }
 
+.vet-panel-link.active {
+    background-color: var(--vet-primary);
+    color: #fff;
+    font-weight: 600;
+}
+
 .vet-panel-link.disabled-soon {
     color: var(--vet-muted);
     background-color: #F2F5F9;

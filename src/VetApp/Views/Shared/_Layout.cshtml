@@ -20,6 +20,15 @@
         : User.IsInRole(Roles.Veterinarian)
             ? "Veteriner"
             : "Üye";
+
+    var currentArea = ViewContext.RouteData.Values["area"]?.ToString() ?? "";
+    var currentController = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+
+    string SidebarActive(string area, string controller) =>
+        string.Equals(currentArea, area, StringComparison.OrdinalIgnoreCase) &&
+        string.Equals(currentController, controller, StringComparison.OrdinalIgnoreCase)
+            ? "active"
+            : "";
 }
 <!DOCTYPE html>
 <html lang="tr">
@@ -222,29 +231,29 @@
                         else if (User.IsInRole(Roles.Admin))
                         {
                             <p class="vet-sidebar-heading">Klinik Yönetimi</p>
-                            <a class="vet-panel-link disabled-soon" href="#" aria-disabled="true">
-                                <span><i class="bi bi-speedometer2 me-2"></i>Özet &amp; Net Ciro</span>
-                                <span class="badge bg-secondary-subtle text-secondary rounded-pill">Modül 12</span>
+                            <a class="vet-panel-link @SidebarActive("Admin", "Home")"
+                               asp-area="Admin" asp-controller="Home" asp-action="Index">
+                                <span><i class="bi bi-speedometer2 me-2"></i>Yönetim Merkezi</span>
                             </a>
-                            <a class="vet-panel-link disabled-soon" href="#" aria-disabled="true">
+                            <a class="vet-panel-link @SidebarActive("Admin", "Clinic")"
+                               asp-area="Admin" asp-controller="Clinic" asp-action="Index">
                                 <span><i class="bi bi-building-gear me-2"></i>Klinik &amp; Saatler</span>
-                                <span class="badge bg-secondary-subtle text-secondary rounded-pill">Modül 5</span>
                             </a>
-                            <a class="vet-panel-link disabled-soon" href="#" aria-disabled="true">
+                            <a class="vet-panel-link @SidebarActive("Admin", "Services")"
+                               asp-area="Admin" asp-controller="Services" asp-action="Index">
                                 <span><i class="bi bi-list-check me-2"></i>Hizmetler</span>
-                                <span class="badge bg-secondary-subtle text-secondary rounded-pill">Modül 5</span>
                             </a>
                             <a class="vet-panel-link disabled-soon" href="#" aria-disabled="true">
                                 <span><i class="bi bi-person-vcard me-2"></i>Veterinerler</span>
-                                <span class="badge bg-secondary-subtle text-secondary rounded-pill">Modül 6</span>
+                                <span class="badge bg-secondary-subtle text-secondary rounded-pill">Yakında</span>
                             </a>
                             <a class="vet-panel-link disabled-soon" href="#" aria-disabled="true">
                                 <span><i class="bi bi-people me-2"></i>Üyeler</span>
-                                <span class="badge bg-secondary-subtle text-secondary rounded-pill">Modül 6</span>
+                                <span class="badge bg-secondary-subtle text-secondary rounded-pill">Yakında</span>
                             </a>
                             <a class="vet-panel-link disabled-soon" href="#" aria-disabled="true">
                                 <span><i class="bi bi-calendar-range me-2"></i>Tüm Randevular</span>
-                                <span class="badge bg-secondary-subtle text-secondary rounded-pill">Modül 12</span>
+                                <span class="badge bg-secondary-subtle text-secondary rounded-pill">Yakında</span>
                             </a>
                         }
                     </div>

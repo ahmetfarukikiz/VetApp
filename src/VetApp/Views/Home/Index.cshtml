@@ -54,6 +54,12 @@
                         <i class="bi bi-calendar-plus-fill me-2"></i>Randevu &amp; Hesap Panelim
                     </button>
                 }
+                else if (User.IsInRole(Roles.Admin))
+                {
+                    <a class="btn btn-vet-accent btn-lg px-4" asp-area="Admin" asp-controller="Home" asp-action="Index">
+                        <i class="bi bi-speedometer2 me-2"></i>Admin Paneline Git
+                    </a>
+                }
                 else
                 {
                     <button type="button" class="btn btn-vet-accent btn-lg px-4" data-sidebar-open>

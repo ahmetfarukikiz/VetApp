@@ -149,10 +149,8 @@ public class AccountController : Controller
 
     private async Task<IActionResult> RedirectByRoleAsync(ApplicationUser user)
     {
-        // Modül 5 (Admin Paneli) ve Modül 10 (Veteriner Paneli) eklendikçe
-        // bu yönlendirmeler ilgili panellere doğrudan bağlanacaktır.
         if (await _userManager.IsInRoleAsync(user, Roles.Admin))
-            return RedirectToAction(nameof(HomeController.Index), "Home");
+            return RedirectToAction("Index", "Home", new { area = "Admin" });
 
         if (await _userManager.IsInRoleAsync(user, Roles.Veterinarian))
             return RedirectToAction(nameof(HomeController.Index), "Home");

@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using VetApp.Authentication;
 using VetApp.Data;
 using VetApp.Entities;
+using VetApp.Helpers;
 using VetApp.Services;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -56,8 +57,13 @@ builder.Services.Configure<SecurityStampValidatorOptions>(options =>
 // İş Mantığı Servisleri
 builder.Services.AddScoped<UserDeactivationService>();
 builder.Services.AddScoped<HomeService>();
+builder.Services.AddScoped<ClinicService>();
+builder.Services.AddScoped<ServiceCatalogService>();
 
-builder.Services.AddControllersWithViews();
+builder.Services.AddControllersWithViews(options =>
+{
+    options.ModelBinderProviders.Insert(0, new FlexibleDecimalModelBinderProvider());
+});
 
 var app = builder.Build();
 

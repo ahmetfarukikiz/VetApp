@@ -1,0 +1,41 @@
+@model ClinicServiceFormViewModel
+@{
+    ViewData["Title"] = "Hizmet Düzenle";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-7">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div>
+                <span class="vet-section-eyebrow mb-1">Hizmet Yönetimi</span>
+                <h2 class="vet-section-title mb-0">Hizmet Düzenle</h2>
+            </div>
+            <a asp-area="Admin" asp-controller="Services" asp-action="Index" class="btn btn-vet-outline btn-sm">
+                <i class="bi bi-arrow-left me-1"></i>Listeye Dön
+            </a>
+        </div>
+
+        <div class="vet-card p-4">
+            <form asp-area="Admin" asp-controller="Services" asp-action="Edit" method="post" novalidate>
+                <input asp-for="Id" type="hidden" />
+                <partial name="_ServiceForm" model="Model" />
+
+                <div class="alert alert-light border small text-muted mb-4">
+                    <i class="bi bi-info-circle me-1"></i>
+                    Ücret veya süre değişikliği yalnızca yeni alınacak randevulara uygulanır; geçmiş randevular ve ciro kayıtları etkilenmez.
+                </div>
+
+                <div class="d-flex justify-content-end gap-2 pt-3 border-top">
+                    <a asp-area="Admin" asp-controller="Services" asp-action="Index" class="btn btn-vet-outline">Vazgeç</a>
+                    <button type="submit" class="btn btn-vet-primary px-4">
+                        <i class="bi bi-check2-circle me-2"></i>Değişiklikleri Kaydet
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

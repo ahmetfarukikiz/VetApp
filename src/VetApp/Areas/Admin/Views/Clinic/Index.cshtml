@@ -1,0 +1,132 @@
+@model ClinicEditViewModel
+@{
+    ViewData["Title"] = "Klinik Bilgileri & Çalışma Saatleri";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <span class="vet-section-eyebrow mb-1">Admin Paneli</span>
+        <h2 class="vet-section-title mb-0">Klinik Bilgileri &amp; Çalışma Saatleri</h2>
+    </div>
+    <a asp-area="Admin" asp-controller="Home" asp-action="Index" class="btn btn-vet-outline btn-sm px-3 py-2">
+        <i class="bi bi-arrow-left me-1"></i>Yönetim Merkezine Dön
+    </a>
+</div>
+
+<form asp-area="Admin" asp-controller="Clinic" asp-action="Index" method="post" novalidate>
+    <input asp-for="Id" type="hidden" />
+
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger rounded-3 small mb-4"></div>
+
+    <div class="row g-4">
+        <div class="col-lg-5">
+            <div class="vet-card p-4 h-100">
+                <h5 class="fw-bold mb-3" style="color: var(--vet-primary);">
+                    <i class="bi bi-hospital me-2"></i>Genel Klinik Bilgileri
+                </h5>
+
+                <div class="mb-3">
+                    <label asp-for="Name" class="form-label fw-semibold"></label>
+                    <input asp-for="Name" class="form-control" />
+                    <span asp-validation-for="Name" class="text-danger small"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Description" class="form-label fw-semibold"></label>
+                    <textarea asp-for="Description" rows="4" class="form-control"></textarea>
+                    <span asp-validation-for="Description" class="text-danger small"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Address" class="form-label fw-semibold"></label>
+                    <textarea asp-for="Address" rows="2" class="form-control"></textarea>
+                    <span asp-validation-for="Address" class="text-danger small"></span>
+                </div>
+
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label asp-for="Phone" class="form-label fw-semibold"></label>
+                        <input asp-for="Phone" class="form-control" />
+                        <span asp-validation-for="Phone" class="text-danger small"></span>
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="Email" class="form-label fw-semibold"></label>
+                        <input asp-for="Email" class="form-control" />
+                        <span asp-validation-for="Email" class="text-danger small"></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-7">
+            <div class="vet-card p-4 h-100 d-flex flex-column justify-content-between">
+                <div>
+                    <h5 class="fw-bold mb-1" style="color: var(--vet-primary);">
+                        <i class="bi bi-clock-history me-2"></i>Haftalık Çalışma Saatleri
+                    </h5>
+                    <p class="text-muted small mb-3">
+                        Kapalı günlerde anahtarı kapatabilirsiniz. Açık günlerde açılış saati kapanış saatinden önce olmalıdır.
+                    </p>
+
+                    <div class="table-responsive">
+                        <table class="table align-middle mb-0">
+                            <thead class="table-light">
+                                <tr class="small text-muted">
+                                    <th>Gün</th>
+                                    <th class="text-center">Durum</th>
+                                    <th>Açılış</th>
+                                    <th>Kapanış</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @for (var i = 0; i < Model.WorkingHours.Count; i++)
+                                {
+                                    var isOpen = Model.WorkingHours[i].IsOpen;
+                                    <tr data-hour-row class="@(isOpen ? "" : "opacity-50")">
+                                        <td class="fw-semibold">
+                                            <input type="hidden" asp-for="WorkingHours[i].Id" />
+                                            <input type="hidden" asp-for="WorkingHours[i].DayOfWeek" />
+                                            @Model.WorkingHours[i].DayName
+                                        </td>
+                                        <td class="text-center">
+                                            <div class="form-check form-switch d-inline-flex align-items-center justify-content-center mb-0">
+                                                <input asp-for="WorkingHours[i].IsOpen" class="form-check-input" data-hour-toggle />
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <input asp-for="WorkingHours[i].OpenTime" type="time" class="form-control form-control-sm" value="@Model.WorkingHours[i].OpenTime.ToString("HH:mm")" />
+                                        </td>
+                                        <td>
+                                            <input asp-for="WorkingHours[i].CloseTime" type="time" class="form-control form-control-sm" value="@Model.WorkingHours[i].CloseTime.ToString("HH:mm")" />
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="pt-4 mt-3 border-top d-flex justify-content-end gap-2">
+                    <a asp-area="Admin" asp-controller="Home" asp-action="Index" class="btn btn-vet-outline">Vazgeç</a>
+                    <button type="submit" class="btn btn-vet-primary px-4">
+                        <i class="bi bi-check2-circle me-2"></i>Değişiklikleri Kaydet
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        document.querySelectorAll('[data-hour-toggle]').forEach(function (checkbox) {
+            checkbox.addEventListener('change', function () {
+                const row = checkbox.closest('[data-hour-row]');
+                if (row) {
+                    row.classList.toggle('opacity-50', !checkbox.checked);
+                }
+            });
+        });
+    </script>
+}
