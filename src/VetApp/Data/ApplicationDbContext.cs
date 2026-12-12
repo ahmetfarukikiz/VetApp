@@ -26,33 +26,14 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
     {
         base.OnModelCreating(builder);
 
-        builder.Entity<ApplicationUser>(entity =>
-        {
-            entity.Property(u => u.FullName).IsRequired().HasMaxLength(100);
-            entity.Property(u => u.ProfilePhotoPath).HasMaxLength(300);
-        });
-
         builder.Entity<PersonalAccessToken>(entity =>
         {
-            entity.Property(t => t.Name).IsRequired().HasMaxLength(100);
-            entity.Property(t => t.TokenHash).IsRequired().HasMaxLength(64);
-            entity.Property(t => t.TokenPrefix).IsRequired().HasMaxLength(16);
-
             entity.HasIndex(t => t.TokenHash).IsUnique();
 
             entity.HasOne(t => t.User)
                 .WithMany(u => u.PersonalAccessTokens)
                 .HasForeignKey(t => t.UserId)
                 .OnDelete(DeleteBehavior.Cascade);
-        });
-
-        builder.Entity<Clinic>(entity =>
-        {
-            entity.Property(c => c.Name).IsRequired().HasMaxLength(150);
-            entity.Property(c => c.Description).HasMaxLength(1000);
-            entity.Property(c => c.Address).IsRequired().HasMaxLength(300);
-            entity.Property(c => c.Phone).IsRequired().HasMaxLength(30);
-            entity.Property(c => c.Email).IsRequired().HasMaxLength(150);
         });
 
         builder.Entity<ClinicWorkingHour>(entity =>
@@ -67,20 +48,11 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
 
         builder.Entity<Specialty>(entity =>
         {
-            entity.Property(s => s.Name).IsRequired().HasMaxLength(100);
             entity.HasIndex(s => s.Name).IsUnique();
-        });
-
-        builder.Entity<ClinicServiceItem>(entity =>
-        {
-            entity.Property(s => s.Name).IsRequired().HasMaxLength(120);
-            entity.Property(s => s.Description).HasMaxLength(500);
-            entity.Property(s => s.Price).HasPrecision(10, 2);
         });
 
         builder.Entity<VeterinarianProfile>(entity =>
         {
-            entity.Property(v => v.Bio).HasMaxLength(1500);
             entity.HasIndex(v => v.UserId).IsUnique();
 
             entity.HasOne(v => v.User)
@@ -109,12 +81,6 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
 
         builder.Entity<Pet>(entity =>
         {
-            entity.Property(p => p.Name).IsRequired().HasMaxLength(100);
-            entity.Property(p => p.Species).IsRequired().HasMaxLength(60);
-            entity.Property(p => p.Breed).IsRequired().HasMaxLength(80);
-            entity.Property(p => p.WeightKg).HasPrecision(5, 2);
-            entity.Property(p => p.PhotoPath).HasMaxLength(300);
-
             entity.HasOne(p => p.Owner)
                 .WithMany(u => u.Pets)
                 .HasForeignKey(p => p.OwnerId)
@@ -123,9 +89,6 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
 
         builder.Entity<VaccinationRecord>(entity =>
         {
-            entity.Property(v => v.VaccineName).IsRequired().HasMaxLength(150);
-            entity.Property(v => v.Notes).HasMaxLength(500);
-
             entity.HasIndex(v => new { v.PetId, v.NextDueDate });
 
             entity.HasOne(v => v.Pet)
@@ -141,11 +104,6 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
 
         builder.Entity<Appointment>(entity =>
         {
-            entity.Property(a => a.PriceAtBooking).HasPrecision(10, 2);
-            entity.Property(a => a.OwnerNotes).HasMaxLength(500);
-            entity.Property(a => a.ExaminationNotes).HasMaxLength(2000);
-            entity.Property(a => a.StatusReason).HasMaxLength(500);
-
             entity.HasIndex(a => new { a.VeterinarianProfileId, a.AppointmentDate, a.Status });
             entity.HasIndex(a => new { a.OwnerId, a.AppointmentDate });
             entity.HasIndex(a => new { a.PetId, a.AppointmentDate });
