@@ -1,0 +1,231 @@
+@model VeterinarianEditViewModel
+@{
+    ViewData["Title"] = "Veteriner Düzenle";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <span class="vet-section-eyebrow mb-1">Veteriner Yönetimi</span>
+        <h2 class="vet-section-title mb-0">@Model.FullName — Hesap Yönetimi</h2>
+    </div>
+    <a asp-area="Admin" asp-controller="Vets" asp-action="Index" class="btn btn-vet-outline btn-sm px-3 py-2">
+        <i class="bi bi-arrow-left me-1"></i>Listeye Dön
+    </a>
+</div>
+
+<form asp-area="Admin" asp-controller="Vets" asp-action="Edit" method="post" enctype="multipart/form-data" novalidate>
+    <input asp-for="ProfileId" type="hidden" />
+    <input asp-for="UserId" type="hidden" />
+    <input asp-for="ExistingPhotoPath" type="hidden" />
+
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger rounded-3 small mb-4"></div>
+
+    <div class="row g-4 mb-4">
+        <div class="col-lg-5">
+            <div class="vet-card p-4 h-100">
+                <h5 class="fw-bold mb-3" style="color: var(--vet-primary);">
+                    <i class="bi bi-person-gear me-2"></i>Hesap &amp; Profil Bilgileri
+                </h5>
+
+                @if (!string.IsNullOrWhiteSpace(Model.ExistingPhotoPath))
+                {
+                    <div class="d-flex align-items-center gap-3 mb-3 p-2 bg-light rounded-3">
+                        <img src="@Model.ExistingPhotoPath" alt="@Model.FullName" class="vet-doctor-avatar" style="width: 56px; height: 56px;" />
+                        <div class="form-check mb-0">
+                            <input asp-for="RemovePhoto" class="form-check-input" />
+                            <label asp-for="RemovePhoto" class="form-check-label small text-danger"></label>
+                        </div>
+                    </div>
+                }
+
+                <div class="mb-3">
+                    <label asp-for="FullName" class="form-label fw-semibold"></label>
+                    <input asp-for="FullName" class="form-control" />
+                    <span asp-validation-for="FullName" class="text-danger small"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Email" class="form-label fw-semibold"></label>
+                    <input asp-for="Email" class="form-control" />
+                    <span asp-validation-for="Email" class="text-danger small"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="PhoneNumber" class="form-label fw-semibold"></label>
+                    <input asp-for="PhoneNumber" class="form-control" />
+                    <span asp-validation-for="PhoneNumber" class="text-danger small"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Photo" class="form-label fw-semibold"></label>
+                    <input asp-for="Photo" type="file" accept=".jpg,.jpeg,.png,.webp" class="form-control" />
+                    <small class="text-muted">JPG, PNG veya WEBP (en fazla 2 MB).</small>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Bio" class="form-label fw-semibold"></label>
+                    <textarea asp-for="Bio" rows="4" class="form-control"></textarea>
+                    <span asp-validation-for="Bio" class="text-danger small"></span>
+                </div>
+
+                <div class="p-3 bg-light rounded-3">
+                    <div class="form-check form-switch mb-0">
+                        <input asp-for="IsActive" class="form-check-input" />
+                        <label asp-for="IsActive" class="form-check-label fw-semibold"></label>
+                    </div>
+                    <small class="text-muted d-block mt-1">
+                        Pasife alındığında hekim giriş yapamaz ve bekleyen/onaylı randevuları otomatik iptal edilir.
+                    </small>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-7">
+            <div class="vet-card p-4 mb-4">
+                <h5 class="fw-bold mb-3" style="color: var(--vet-primary);">
+                    <i class="bi bi-award me-2"></i>Uzmanlık Alanları
+                </h5>
+                <div class="row g-2">
+                    @foreach (var spec in Model.AllSpecialties)
+                    {
+                        var isChecked = Model.SelectedSpecialtyIds.Contains(spec.Id);
+                        <div class="col-sm-6 col-md-4">
+                            <label class="d-flex align-items-center gap-2 p-2 border rounded-3 small w-100" style="cursor: pointer;">
+                                <input type="checkbox" class="form-check-input mt-0" name="SelectedSpecialtyIds" value="@spec.Id" checked="@isChecked" />
+                                <span>@spec.Name</span>
+                            </label>
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <div class="vet-card p-4 mb-4">
+                <h5 class="fw-bold mb-3" style="color: var(--vet-primary);">
+                    <i class="bi bi-list-check me-2"></i>Verebildiği Hizmetler
+                </h5>
+                <div class="row g-2">
+                    @foreach (var svc in Model.AllServices)
+                    {
+                        var isChecked = Model.SelectedServiceIds.Contains(svc.Id);
+                        <div class="col-sm-6">
+                            <label class="d-flex align-items-center gap-2 p-2 border rounded-3 small w-100" style="cursor: pointer;">
+                                <input type="checkbox" class="form-check-input mt-0" name="SelectedServiceIds" value="@svc.Id" checked="@isChecked" />
+                                <span>@svc.Name</span>
+                            </label>
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <div class="vet-card p-4">
+                <h5 class="fw-bold mb-1" style="color: var(--vet-primary);">
+                    <i class="bi bi-calendar-week me-2"></i>Haftalık Müsaitlik Saatleri
+                </h5>
+                <p class="text-muted small mb-3">Müsaitlik saatleri kliniğin ilgili gündeki çalışma saatleri içinde olmalıdır.</p>
+
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0">
+                        <thead class="table-light">
+                            <tr class="small text-muted">
+                                <th>Gün</th>
+                                <th class="text-center">Müsait</th>
+                                <th>Başlangıç</th>
+                                <th>Bitiş</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @for (var i = 0; i < Model.Availabilities.Count; i++)
+                            {
+                                var slot = Model.Availabilities[i];
+                                <tr data-slot-row class="@(slot.IsAvailable ? "" : "opacity-50")">
+                                    <td>
+                                        <input type="hidden" asp-for="Availabilities[i].Id" />
+                                        <input type="hidden" asp-for="Availabilities[i].DayOfWeek" />
+                                        <div class="fw-semibold">@slot.DayName</div>
+                                        <small class="text-muted">
+                                            @(slot.ClinicIsOpen ? $"Klinik: {slot.ClinicOpenTime:HH\\:mm}-{slot.ClinicCloseTime:HH\\:mm}" : "Klinik kapalı")
+                                        </small>
+                                    </td>
+                                    <td class="text-center">
+                                        <div class="form-check form-switch d-inline-flex justify-content-center mb-0">
+                                            <input asp-for="Availabilities[i].IsAvailable" class="form-check-input" data-slot-toggle />
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <input asp-for="Availabilities[i].StartTime" type="time" class="form-control form-control-sm" value="@slot.StartTime.ToString("HH:mm")" />
+                                    </td>
+                                    <td>
+                                        <input asp-for="Availabilities[i].EndTime" type="time" class="form-control form-control-sm" value="@slot.EndTime.ToString("HH:mm")" />
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="d-flex justify-content-end gap-2 pt-4 mt-3 border-top">
+                    <a asp-area="Admin" asp-controller="Vets" asp-action="Index" class="btn btn-vet-outline">Vazgeç</a>
+                    <button type="submit" class="btn btn-vet-primary px-4">
+                        <i class="bi bi-check2-circle me-2"></i>Değişiklikleri Kaydet
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</form>
+
+<div class="vet-card p-4">
+    <div class="row align-items-center g-3">
+        <div class="col-lg-4">
+            <h5 class="fw-bold mb-1" style="color: var(--vet-primary);">
+                <i class="bi bi-key me-2"></i>Şifre Değiştir
+            </h5>
+            <p class="text-muted small mb-0">
+                Hekimin şifresini sıfırladığınızda mevcut oturumu güvenlik amacıyla sonlandırılır.
+            </p>
+        </div>
+        <div class="col-lg-8">
+            <form asp-area="Admin" asp-controller="Vets" asp-action="ResetPassword" method="post" class="row g-3 align-items-end">
+                <input type="hidden" name="ProfileId" value="@Model.ProfileId" />
+
+                <div class="col-md-4">
+                    <label for="resetNewPassword" class="form-label fw-semibold small">Yeni Şifre</label>
+                    <div class="input-group">
+                        <input type="password" id="resetNewPassword" name="NewPassword" class="form-control" minlength="6" required placeholder="En az 6 karakter" />
+                        <button type="button" class="btn btn-password-toggle" data-toggle-password="resetNewPassword">
+                            <i class="bi bi-eye"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="col-md-4">
+                    <label for="resetConfirmPassword" class="form-label fw-semibold small">Yeni Şifre Tekrar</label>
+                    <div class="input-group">
+                        <input type="password" id="resetConfirmPassword" name="ConfirmPassword" class="form-control" minlength="6" required placeholder="Şifre tekrarı" />
+                        <button type="button" class="btn btn-password-toggle" data-toggle-password="resetConfirmPassword">
+                            <i class="bi bi-eye"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="col-md-4">
+                    <button type="submit" class="btn btn-vet-outline w-100">
+                        <i class="bi bi-shield-lock me-2"></i>Şifreyi Güncelle
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        document.querySelectorAll('[data-slot-toggle]').forEach(function (checkbox) {
+            checkbox.addEventListener('change', function () {
+                const row = checkbox.closest('[data-slot-row]');
+                if (row) row.classList.toggle('opacity-50', !checkbox.checked);
+            });
+        });
+    </script>
+}

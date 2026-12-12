@@ -106,4 +106,38 @@
             </a>
         </div>
     </div>
+
+    <div class="col-md-6">
+        <div class="vet-card p-4 h-100 d-flex flex-column justify-content-between">
+            <div>
+                <div class="vet-icon-box mb-3">
+                    <i class="bi bi-person-vcard"></i>
+                </div>
+                <h5 class="fw-bold mb-2">Veteriner Hekim Yönetimi</h5>
+                <p class="text-muted small mb-4">
+                    Yeni veteriner hesapları oluşturun; uzmanlık, hizmet, 7 günlük müsaitlik, fotoğraf, aktiflik ve şifre işlemlerini tek panelden yönetin.
+                </p>
+            </div>
+            <a asp-area="Admin" asp-controller="Vets" asp-action="Index" class="btn btn-vet-primary align-self-start">
+                Veterinerleri Yönet <i class="bi bi-arrow-right ms-1"></i>
+            </a>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="vet-card p-4 h-100 d-flex flex-column justify-content-between">
+            <div>
+                <div class="vet-icon-box accent mb-3">
+                    <i class="bi bi-people"></i>
+                </div>
+                <h5 class="fw-bold mb-2">Üye Listesi (Hayvan Sahipleri)</h5>
+                <p class="text-muted small mb-4">
+                    Kayıtlı hayvan sahiplerini görüntüleyin, arama yapın ve gerektiğinde geçmiş verileri koruyarak pasife alın.
+                </p>
+            </div>
+            <a asp-area="Admin" asp-controller="Members" asp-action="Index" class="btn btn-vet-primary align-self-start">
+                Üyeleri Görüntüle <i class="bi bi-arrow-right ms-1"></i>
+            </a>
+        </div>
+    </div>
 </div>

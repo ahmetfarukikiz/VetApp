@@ -1,0 +1,105 @@
+@model List<MemberListItemViewModel>
+@{
+    ViewData["Title"] = "Üye Listesi";
+    var search = ViewData["Search"] as string;
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <span class="vet-section-eyebrow mb-1">Admin Paneli</span>
+        <h2 class="vet-section-title mb-0">Kayıtlı Üyeler (Hayvan Sahipleri)</h2>
+    </div>
+    <a asp-area="Admin" asp-controller="Home" asp-action="Index" class="btn btn-vet-outline btn-sm px-3 py-2">
+        <i class="bi bi-arrow-left me-1"></i>Yönetim Merkezi
+    </a>
+</div>
+
+<div class="vet-card p-3 mb-4">
+    <form method="get" class="row g-2 align-items-center">
+        <div class="col-md-6 col-lg-5">
+            <div class="input-group">
+                <span class="input-group-text bg-white"><i class="bi bi-search text-muted"></i></span>
+                <input type="text" name="search" value="@search" class="form-control border-start-0" placeholder="Ad soyad veya e-posta ile ara..." />
+            </div>
+        </div>
+        <div class="col-auto">
+            <button type="submit" class="btn btn-vet-primary btn-sm px-3 py-2">Ara</button>
+            @if (!string.IsNullOrWhiteSpace(search))
+            {
+                <a asp-area="Admin" asp-controller="Members" asp-action="Index" class="btn btn-vet-outline btn-sm px-3 py-2 ms-1">Temizle</a>
+            }
+        </div>
+        <div class="col text-md-end small text-muted">
+            <i class="bi bi-shield-check me-1"></i>Admin üye bilgilerini değiştiremez, yalnızca hesabı silebilir.
+        </div>
+    </form>
+</div>
+
+<div class="vet-card overflow-hidden">
+    @if (Model.Count == 0)
+    {
+        <div class="p-5 text-center text-muted">
+            <i class="bi bi-people fs-1 d-block mb-2 opacity-50"></i>
+            Kriterlere uygun üye bulunamadı.
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr class="small text-muted">
+                        <th class="ps-4">Üye</th>
+                        <th>Telefon</th>
+                        <th>Kayıt Tarihi</th>
+                        <th class="text-center">Hayvan</th>
+                        <th class="text-center">Randevu</th>
+                        <th class="text-center">Durum</th>
+                        <th class="text-end pe-4">İşlem</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var member in Model)
+                    {
+                        <tr class="@(member.IsActive ? "" : "table-light text-muted")">
+                            <td class="ps-4">
+                                <div class="fw-bold">@member.FullName</div>
+                                <small class="text-muted">@(member.Email.StartsWith("deleted_") ? "Silinmiş hesap" : member.Email)</small>
+                            </td>
+                            <td class="small">@(member.PhoneNumber ?? "-")</td>
+                            <td class="small">@member.CreatedAtUtc.ToLocalTime().ToString("dd.MM.yyyy")</td>
+                            <td class="text-center">@member.PetCount</td>
+                            <td class="text-center">@member.AppointmentCount</td>
+                            <td class="text-center">
+                                @if (member.IsActive)
+                                {
+                                    <span class="badge rounded-pill text-bg-success">Aktif</span>
+                                }
+                                else
+                                {
+                                    <span class="badge rounded-pill text-bg-secondary">Silindi</span>
+                                }
+                            </td>
+                            <td class="text-end pe-4">
+                                @if (member.IsActive)
+                                {
+                                    <form asp-area="Admin" asp-controller="Members" asp-action="Delete" asp-route-id="@member.UserId"
+                                          method="post" class="d-inline"
+                                          onsubmit="return confirm('Bu üye hesabını silmek istediğinize emin misiniz? Hesap pasife alınacak, aktif randevuları otomatik iptal edilecek ve geçmiş kayıtlar korunacaktır.');">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger rounded-2" title="Üye Hesabını Sil">
+                                            <i class="bi bi-trash me-1"></i>Sil
+                                        </button>
+                                    </form>
+                                }
+                                else
+                                {
+                                    <span class="small text-muted">—</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

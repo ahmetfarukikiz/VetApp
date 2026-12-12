@@ -1,0 +1,121 @@
+@model List<VeterinarianListItemViewModel>
+@{
+    ViewData["Title"] = "Veteriner Yönetimi";
+
+    string GetInitials(string fullName)
+    {
+        var parts = fullName
+            .Split(' ', StringSplitOptions.RemoveEmptyEntries)
+            .Where(p => !p.EndsWith('.'))
+            .Take(2)
+            .Select(p => char.ToUpperInvariant(p[0]));
+        var result = string.Concat(parts);
+        return string.IsNullOrWhiteSpace(result) ? "DR" : result;
+    }
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <span class="vet-section-eyebrow mb-1">Admin Paneli</span>
+        <h2 class="vet-section-title mb-0">Veteriner Hekimler</h2>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-area="Admin" asp-controller="Home" asp-action="Index" class="btn btn-vet-outline btn-sm px-3 py-2">
+            <i class="bi bi-arrow-left me-1"></i>Yönetim Merkezi
+        </a>
+        <a asp-area="Admin" asp-controller="Vets" asp-action="Create" class="btn btn-vet-primary btn-sm px-3 py-2">
+            <i class="bi bi-person-plus-fill me-1"></i>Yeni Veteriner Ekle
+        </a>
+    </div>
+</div>
+
+<div class="vet-card overflow-hidden">
+    @if (Model.Count == 0)
+    {
+        <div class="p-5 text-center text-muted">
+            <i class="bi bi-person-vcard fs-1 d-block mb-2 opacity-50"></i>
+            Henüz kayıtlı bir veteriner hekim bulunmuyor.
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr class="small text-muted">
+                        <th class="ps-4">Veteriner Hekim</th>
+                        <th>İletişim</th>
+                        <th>Uzmanlıklar</th>
+                        <th class="text-center">Hizmet</th>
+                        <th class="text-center">Randevu</th>
+                        <th class="text-center">Durum</th>
+                        <th class="text-end pe-4">İşlemler</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var vet in Model)
+                    {
+                        <tr class="@(vet.IsActive ? "" : "table-light text-muted")">
+                            <td class="ps-4">
+                                <div class="d-flex align-items-center gap-3">
+                                    @if (!string.IsNullOrWhiteSpace(vet.ProfilePhotoPath))
+                                    {
+                                        <img src="@vet.ProfilePhotoPath" alt="@vet.FullName" class="vet-doctor-avatar" style="width: 44px; height: 44px; font-size: 0.95rem;" />
+                                    }
+                                    else
+                                    {
+                                        <div class="vet-doctor-avatar" style="width: 44px; height: 44px; font-size: 0.95rem;">@GetInitials(vet.FullName)</div>
+                                    }
+                                    <div>
+                                        <div class="fw-bold">@vet.FullName</div>
+                                        <small class="text-muted">@(vet.Email.StartsWith("deleted_") ? "Silinmiş hesap" : vet.Email)</small>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="small">@(vet.PhoneNumber ?? "-")</td>
+                            <td>
+                                <div class="d-flex flex-wrap gap-1" style="max-width: 260px;">
+                                    @foreach (var spec in vet.Specialties)
+                                    {
+                                        <span class="vet-specialty-pill">@spec</span>
+                                    }
+                                </div>
+                            </td>
+                            <td class="text-center">@vet.Services.Count</td>
+                            <td class="text-center">@vet.AppointmentCount</td>
+                            <td class="text-center">
+                                @if (vet.IsActive)
+                                {
+                                    <span class="badge rounded-pill text-bg-success">Aktif</span>
+                                }
+                                else
+                                {
+                                    <span class="badge rounded-pill text-bg-secondary">Pasif</span>
+                                }
+                            </td>
+                            <td class="text-end pe-4">
+                                <div class="d-inline-flex gap-1">
+                                    <a asp-area="Admin" asp-controller="Vets" asp-action="Edit" asp-route-id="@vet.ProfileId"
+                                       class="btn btn-sm btn-outline-primary rounded-2" title="Düzenle">
+                                        <i class="bi bi-pencil-square"></i>
+                                    </a>
+
+                                    @if (vet.IsActive)
+                                    {
+                                        <form asp-area="Admin" asp-controller="Vets" asp-action="Delete" asp-route-id="@vet.ProfileId"
+                                              method="post" class="d-inline"
+                                              onsubmit="return confirm('Bu veteriner hesabını silmek istediğinize emin misiniz? Hesap pasife alınacak, aktif oturumu düşürülecek ve bekleyen/onaylı randevuları otomatik iptal edilecektir.');">
+                                            <button type="submit" class="btn btn-sm btn-outline-danger rounded-2" title="Hesabı Sil (Soft Delete)">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        </form>
+                                    }
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
