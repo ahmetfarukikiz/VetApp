@@ -1,0 +1,186 @@
+@model VetApp.Models.ViewModels.Profile.MemberProfilePageViewModel
+@{
+    ViewData["Title"] = "Hesabım & Profil";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <span class="vet-section-eyebrow mb-1">Üye Paneli</span>
+        <h2 class="vet-section-title mb-0">Hesabım &amp; Profil</h2>
+    </div>
+    <a asp-controller="Pets" asp-action="Index" class="btn btn-vet-outline btn-sm px-3 py-2">
+        <i class="bi bi-heart me-1"></i>Evcil Hayvanlarım
+    </a>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-sm-4">
+        <div class="vet-card p-3 d-flex align-items-center gap-3 h-100">
+            <div class="vet-icon-box">
+                <i class="bi bi-calendar-check"></i>
+            </div>
+            <div>
+                <div class="small text-muted">Üyelik Tarihi</div>
+                <div class="fw-bold">@Model.CreatedAtUtc.ToLocalTime().ToString("dd.MM.yyyy")</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-4">
+        <div class="vet-card p-3 d-flex align-items-center gap-3 h-100">
+            <div class="vet-icon-box accent">
+                <i class="bi bi-heart-fill"></i>
+            </div>
+            <div>
+                <div class="small text-muted">Kayıtlı Hayvanlarım</div>
+                <div class="fw-bold">@Model.ActivePetCount evcil hayvan</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-4">
+        <div class="vet-card p-3 d-flex align-items-center gap-3 h-100">
+            <div class="vet-icon-box" style="background-color: var(--vet-success-soft); color: var(--vet-success);">
+                <i class="bi bi-clock-history"></i>
+            </div>
+            <div>
+                <div class="small text-muted">Aktif Randevular</div>
+                <div class="fw-bold">@Model.ActiveAppointmentCount randevu</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <!-- 1. Bağımsız Form: Profil Bilgileri -->
+    <div class="col-lg-6">
+        <div class="vet-card p-4 h-100">
+            <h5 class="fw-bold mb-1" style="color: var(--vet-primary);">
+                <i class="bi bi-person-vcard me-2"></i>Kişisel Bilgilerim
+            </h5>
+            <p class="text-muted small mb-4">
+                Ad soyad, e-posta ve telefon bilgilerinizi buradan güncelleyebilirsiniz.
+            </p>
+
+            <form asp-controller="Profile" asp-action="UpdateProfile" method="post" novalidate>
+                <div class="mb-3">
+                    <label asp-for="Profile.FullName" class="form-label fw-semibold"></label>
+                    <input asp-for="Profile.FullName" class="form-control" autocomplete="name" />
+                    <span asp-validation-for="Profile.FullName" class="text-danger small"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Profile.Email" class="form-label fw-semibold"></label>
+                    <input asp-for="Profile.Email" type="email" class="form-control" autocomplete="email" />
+                    <span asp-validation-for="Profile.Email" class="text-danger small"></span>
+                </div>
+
+                <div class="mb-4">
+                    <label asp-for="Profile.PhoneNumber" class="form-label fw-semibold"></label>
+                    <input asp-for="Profile.PhoneNumber" type="tel" class="form-control" autocomplete="tel" />
+                    <span asp-validation-for="Profile.PhoneNumber" class="text-danger small"></span>
+                </div>
+
+                <button type="submit" class="btn btn-vet-primary px-4">
+                    <i class="bi bi-check2-circle me-2"></i>Bilgileri Güncelle
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- 2. Bağımsız Form: Şifre Değiştir -->
+    <div class="col-lg-6">
+        <div class="vet-card p-4 h-100">
+            <h5 class="fw-bold mb-1" style="color: var(--vet-primary);">
+                <i class="bi bi-shield-lock me-2"></i>Şifre Değiştir
+            </h5>
+            <p class="text-muted small mb-4">
+                Yeni şifreniz en az 6 karakter uzunluğunda olmalı, en az bir küçük harf ve bir rakam içermelidir.
+            </p>
+
+            <form asp-controller="Profile" asp-action="ChangePassword" method="post" novalidate>
+                <div class="mb-3">
+                    <label asp-for="ChangePassword.CurrentPassword" class="form-label fw-semibold"></label>
+                    <div class="input-group">
+                        <input asp-for="ChangePassword.CurrentPassword" id="currentPasswordInput" class="form-control" autocomplete="current-password" />
+                        <button type="button" class="btn btn-password-toggle" data-toggle-password="currentPasswordInput" aria-label="Şifreyi göster veya gizle">
+                            <i class="bi bi-eye"></i>
+                        </button>
+                    </div>
+                    <span asp-validation-for="ChangePassword.CurrentPassword" class="text-danger small"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="ChangePassword.NewPassword" class="form-label fw-semibold"></label>
+                    <div class="input-group">
+                        <input asp-for="ChangePassword.NewPassword" id="newPasswordInput" class="form-control" autocomplete="new-password" />
+                        <button type="button" class="btn btn-password-toggle" data-toggle-password="newPasswordInput" aria-label="Şifreyi göster veya gizle">
+                            <i class="bi bi-eye"></i>
+                        </button>
+                    </div>
+                    <span asp-validation-for="ChangePassword.NewPassword" class="text-danger small"></span>
+                </div>
+
+                <div class="mb-4">
+                    <label asp-for="ChangePassword.ConfirmNewPassword" class="form-label fw-semibold"></label>
+                    <div class="input-group">
+                        <input asp-for="ChangePassword.ConfirmNewPassword" id="confirmNewPasswordInput" class="form-control" autocomplete="new-password" />
+                        <button type="button" class="btn btn-password-toggle" data-toggle-password="confirmNewPasswordInput" aria-label="Şifreyi göster veya gizle">
+                            <i class="bi bi-eye"></i>
+                        </button>
+                    </div>
+                    <span asp-validation-for="ChangePassword.ConfirmNewPassword" class="text-danger small"></span>
+                </div>
+
+                <button type="submit" class="btn btn-vet-outline px-4">
+                    <i class="bi bi-key me-2"></i>Şifremi Güncelle
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- 3. Bağımsız Form: Tehlikeli Bölge — Hesabı Sil -->
+<div class="vet-card p-4 border-danger-subtle">
+    <div class="row align-items-center g-4">
+        <div class="col-lg-7">
+            <h5 class="fw-bold text-danger mb-2">
+                <i class="bi bi-exclamation-octagon me-2"></i>Hesabımı Sil
+            </h5>
+            <p class="text-muted small mb-2">
+                Hesabınızı sildiğinizde profiliniz pasife alınır, oturumunuz anında kapatılır ve bekleyen/onaylı tüm randevularınız
+                otomatik olarak iptal edilir. Geçmiş muayene ve klinik kayıtları bütünlük amacıyla korunur; isterseniz ileride aynı
+                e-posta adresiyle yeniden kayıt olabilirsiniz.
+            </p>
+            @if (Model.ActiveAppointmentCount > 0)
+            {
+                <div class="small text-danger fw-semibold">
+                    <i class="bi bi-info-circle me-1"></i>
+                    Şu anda aktif durumda @Model.ActiveAppointmentCount randevunuz bulunuyor ve hesap silindiğinde otomatik iptal edilecektir.
+                </div>
+            }
+        </div>
+        <div class="col-lg-5">
+            <form asp-controller="Profile" asp-action="DeleteAccount" method="post" novalidate
+                  onsubmit="return confirm('Hesabınızı silmek istediğinize emin misiniz? Aktif randevularınız otomatik iptal edilecek ve oturumunuz kapatılacaktır.');">
+                <div class="mb-3">
+                    <label asp-for="DeleteAccount.ConfirmPassword" class="form-label fw-semibold small"></label>
+                    <div class="input-group">
+                        <input asp-for="DeleteAccount.ConfirmPassword" id="deleteConfirmPasswordInput" class="form-control"
+                               placeholder="Onay için şifrenizi girin" autocomplete="current-password" />
+                        <button type="button" class="btn btn-password-toggle" data-toggle-password="deleteConfirmPasswordInput" aria-label="Şifreyi göster veya gizle">
+                            <i class="bi bi-eye"></i>
+                        </button>
+                    </div>
+                    <span asp-validation-for="DeleteAccount.ConfirmPassword" class="text-danger small"></span>
+                </div>
+
+                <button type="submit" class="btn btn-outline-danger w-100 fw-semibold">
+                    <i class="bi bi-trash3 me-2"></i>Hesabımı Kalıcı Olarak Kapat
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

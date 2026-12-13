@@ -187,9 +187,9 @@
                         @if (User.IsInRole(Roles.Member))
                         {
                             <p class="vet-sidebar-heading">Hayvan Sahibi</p>
-                            <a class="vet-panel-link disabled-soon" href="#" aria-disabled="true">
+                            <a class="vet-panel-link @SidebarActive("", "Pets")"
+                               asp-area="" asp-controller="Pets" asp-action="Index">
                                 <span><i class="bi bi-heart me-2"></i>Hayvanlarım</span>
-                                <span class="badge bg-secondary-subtle text-secondary rounded-pill">Modül 8</span>
                             </a>
                             <a class="vet-panel-link disabled-soon" href="#" aria-disabled="true">
                                 <span><i class="bi bi-calendar2-check me-2"></i>Randevularım</span>
@@ -201,9 +201,9 @@
                             </a>
 
                             <p class="vet-sidebar-heading mt-3">Hesap &amp; Entegrasyon</p>
-                            <a class="vet-panel-link disabled-soon" href="#" aria-disabled="true">
+                            <a class="vet-panel-link @SidebarActive("", "Profile")"
+                               asp-area="" asp-controller="Profile" asp-action="Index">
                                 <span><i class="bi bi-person-gear me-2"></i>Hesabım &amp; Profil</span>
-                                <span class="badge bg-secondary-subtle text-secondary rounded-pill">Modül 8</span>
                             </a>
                             <a class="vet-panel-link disabled-soon" href="#" aria-disabled="true">
                                 <span><i class="bi bi-key me-2"></i>MCP Anahtarı</span>

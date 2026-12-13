@@ -1,0 +1,35 @@
+@model VetApp.Models.ViewModels.Pets.PetFormViewModel
+@{
+    ViewData["Title"] = "Yeni Evcil Hayvan Ekle";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+            <div>
+                <span class="vet-section-eyebrow mb-1">Evcil Hayvanlarım</span>
+                <h2 class="vet-section-title mb-0">Yeni Evcil Hayvan Ekle</h2>
+            </div>
+            <a asp-action="Index" class="btn btn-vet-outline btn-sm px-3 py-2">
+                <i class="bi bi-arrow-left me-1"></i>Listeye Dön
+            </a>
+        </div>
+
+        <div class="vet-card p-4">
+            <form asp-action="Create" method="post" enctype="multipart/form-data" novalidate>
+                <partial name="_PetForm" model="Model" />
+
+                <div class="d-flex justify-content-end gap-2 pt-3 border-top">
+                    <a asp-action="Index" class="btn btn-vet-outline">Vazgeç</a>
+                    <button type="submit" class="btn btn-vet-primary px-4">
+                        <i class="bi bi-check2-circle me-2"></i>Evcil Hayvanı Kaydet
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

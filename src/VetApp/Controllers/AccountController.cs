@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using VetApp.Entities;
 using VetApp.Enums;
+using VetApp.Helpers;
 using VetApp.Models.ViewModels.Account;
 
 namespace VetApp.Controllers;
@@ -114,7 +115,7 @@ public class AccountController : Controller
         {
             foreach (var error in createResult.Errors)
             {
-                ModelState.AddModelError(string.Empty, TranslateIdentityError(error));
+                ModelState.AddModelError(string.Empty, IdentityErrorTranslator.Translate(error));
             }
             return View(model);
         }
@@ -157,13 +158,4 @@ public class AccountController : Controller
 
         return RedirectToAction(nameof(HomeController.Index), "Home");
     }
-
-    private static string TranslateIdentityError(IdentityError error) => error.Code switch
-    {
-        "PasswordTooShort" => "Şifreniz en az 6 karakter olmalıdır.",
-        "PasswordRequiresDigit" => "Şifreniz en az bir rakam (0-9) içermelidir.",
-        "PasswordRequiresLower" => "Şifreniz en az bir küçük harf (a-z) içermelidir.",
-        "DuplicateEmail" or "DuplicateUserName" => "Bu e-posta adresi zaten kullanılmaktadır.",
-        _ => error.Description
-    };
 }

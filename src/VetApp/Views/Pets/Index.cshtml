@@ -1,0 +1,175 @@
+@using VetApp.Models.ViewModels.Pets
+@model List<PetListItemViewModel>
+@{
+    ViewData["Title"] = "Evcil Hayvanlarım";
+    var today = DateOnly.FromDateTime(DateTime.Today);
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <span class="vet-section-eyebrow mb-1">Üye Paneli</span>
+        <h2 class="vet-section-title mb-0">Evcil Hayvanlarım</h2>
+    </div>
+    <a asp-action="Create" class="btn btn-vet-primary px-4">
+        <i class="bi bi-plus-lg me-2"></i>Yeni Hayvan Ekle
+    </a>
+</div>
+
+@if (Model.Count == 0)
+{
+    <div class="vet-card p-5 text-center">
+        <div class="vet-icon-box accent mx-auto mb-3" style="width: 64px; height: 64px; font-size: 1.75rem;">
+            <i class="bi bi-heart"></i>
+        </div>
+        <h4 class="fw-bold mb-2">Henüz kayıtlı evcil hayvanınız yok</h4>
+        <p class="text-muted mb-4 mx-auto" style="max-width: 460px;">
+            Evcil dostlarınızı ekleyerek aşı takvimlerini takip edebilir ve kliniğimizden hızlıca randevu oluşturabilirsiniz.
+        </p>
+        <a asp-action="Create" class="btn btn-vet-primary px-4">
+            <i class="bi bi-plus-circle me-2"></i>İlk Evcil Hayvanımı Ekle
+        </a>
+    </div>
+}
+else
+{
+    <div class="row g-4">
+        @foreach (var pet in Model)
+        {
+            var isVaccineSoon = pet.NextVaccinationDueDate is DateOnly due && due <= today.AddDays(30);
+
+            <div class="col-md-6 col-xl-4">
+                <div class="vet-card h-100 d-flex flex-column overflow-hidden">
+                    <div class="p-4 flex-grow-1">
+                        <div class="d-flex align-items-start gap-3 mb-3">
+                            @if (!string.IsNullOrWhiteSpace(pet.PhotoPath))
+                            {
+                                <img src="@pet.PhotoPath" alt="@pet.Name"
+                                     class="rounded-3 object-fit-cover flex-shrink-0 border"
+                                     style="width: 72px; height: 72px;" />
+                            }
+                            else
+                            {
+                                <div class="vet-doctor-avatar" style="width: 72px; height: 72px; font-size: 1.5rem;">
+                                    <i class="bi bi-heart-fill"></i>
+                                </div>
+                            }
+
+                            <div class="min-w-0 flex-grow-1">
+                                <span class="vet-specialty-pill d-inline-block mb-1">@pet.Species</span>
+                                <h5 class="fw-bold mb-0 text-truncate">@pet.Name</h5>
+                                <div class="small text-muted text-truncate">@pet.Breed</div>
+                            </div>
+                        </div>
+
+                        <div class="row g-2 mb-3">
+                            <div class="col-6">
+                                <div class="p-2 rounded-3 bg-light small">
+                                    <div class="text-muted" style="font-size: 0.74rem;">Yaş</div>
+                                    <div class="fw-semibold">@PetDisplayHelper.FormatAge(pet.BirthDate)</div>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <div class="p-2 rounded-3 bg-light small">
+                                    <div class="text-muted" style="font-size: 0.74rem;">Kilo</div>
+                                    <div class="fw-semibold">@pet.WeightKg.ToString("0.##") kg</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        @if (pet.NextVaccinationDueDate is DateOnly nextDue)
+                        {
+                            <div class="p-2 px-3 rounded-3 small d-flex align-items-center justify-content-between gap-2 @(isVaccineSoon ? "bg-warning-subtle text-dark" : "")"
+                                 style="@(isVaccineSoon ? "" : "background-color: var(--vet-success-soft); color: var(--vet-success);")">
+                                <span class="text-truncate">
+                                    <i class="bi bi-shield-plus me-1"></i>
+                                    <strong>Sonraki Aşı:</strong> @pet.NextVaccineName
+                                </span>
+                                <span class="fw-bold flex-shrink-0">@nextDue.ToString("dd.MM.yyyy")</span>
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="p-2 px-3 rounded-3 bg-light text-muted small">
+                                <i class="bi bi-clipboard2-pulse me-1"></i>
+                                @(pet.VaccinationCount > 0 ? $"{pet.VaccinationCount} aşı kaydı mevcut" : "Henüz aşı kaydı girilmemiş")
+                            </div>
+                        }
+                    </div>
+
+                    <div class="px-4 py-3 bg-light border-top d-flex align-items-center justify-content-between gap-2">
+                        <a asp-action="Details" asp-route-id="@pet.Id" class="btn btn-vet-primary btn-sm px-3">
+                            <i class="bi bi-clipboard2-pulse me-1"></i>Detay &amp; Aşılar
+                        </a>
+                        <div class="d-flex gap-1">
+                            <a asp-action="Edit" asp-route-id="@pet.Id" class="btn btn-sm btn-outline-secondary rounded-2" title="Düzenle">
+                                <i class="bi bi-pencil"></i>
+                            </a>
+                            <button type="button"
+                                    class="btn btn-sm btn-outline-danger rounded-2"
+                                    title="Sil"
+                                    data-bs-toggle="modal"
+                                    data-bs-target="#deletePetModal"
+                                    data-pet-id="@pet.Id"
+                                    data-pet-name="@pet.Name"
+                                    data-active-appointments="@pet.ActiveAppointmentCount">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}
+
+<!-- Silme Onay Modalı -->
+<div class="modal fade" id="deletePetModal" tabindex="-1" aria-labelledby="deletePetModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow rounded-4">
+            <div class="modal-header border-bottom-0 pb-0">
+                <h5 class="modal-title fw-bold text-danger" id="deletePetModalLabel">
+                    <i class="bi bi-exclamation-triangle me-2"></i>Evcil Hayvanı Sil
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
+            </div>
+            <div class="modal-body">
+                <p class="mb-2">
+                    <strong id="deletePetNameLabel"></strong> kaydını silmek istediğinize emin misiniz?
+                </p>
+                <p id="deletePetWarning" class="small text-muted mb-0"></p>
+            </div>
+            <div class="modal-footer border-top-0 pt-0">
+                <button type="button" class="btn btn-vet-outline btn-sm" data-bs-dismiss="modal">Vazgeç</button>
+                <form id="deletePetForm" asp-controller="Pets" asp-action="Delete" method="post" class="d-inline">
+                    <button type="submit" class="btn btn-danger btn-sm px-3 fw-semibold">
+                        <i class="bi bi-trash me-1"></i>Evet, Sil
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        const deleteModal = document.getElementById('deletePetModal');
+        if (deleteModal) {
+            deleteModal.addEventListener('show.bs.modal', function (event) {
+                const trigger = event.relatedTarget;
+                const petId = trigger.getAttribute('data-pet-id');
+                const petName = trigger.getAttribute('data-pet-name');
+                const activeCount = parseInt(trigger.getAttribute('data-active-appointments') || '0', 10);
+
+                document.getElementById('deletePetNameLabel').textContent = petName;
+                document.getElementById('deletePetForm').action = '/Pets/Delete/' + petId;
+
+                const warningEl = document.getElementById('deletePetWarning');
+                if (activeCount > 0) {
+                    warningEl.textContent = 'Bu hayvana ait ' + activeCount + ' aktif randevu otomatik iptal edilecek ve geçmiş klinik kayıtları korunarak pasife alınacaktır.';
+                } else {
+                    warningEl.textContent = 'Geçmiş randevusu varsa kayıt klinik bütünlüğü için pasife alınır; hiç randevusu yoksa kalıcı olarak silinir.';
+                }
+            });
+        }
+    </script>
+}
