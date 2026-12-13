@@ -1,0 +1,189 @@
+@using VetApp.Helpers
+@model VetApp.Models.ViewModels.Vets.VetDirectoryViewModel
+@{
+    ViewData["Title"] = "Veteriner Hekimlerimiz";
+    var isAuthenticated = User.Identity?.IsAuthenticated == true;
+
+    DayOfWeek[] orderedDays =
+    [
+        DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday,
+        DayOfWeek.Thursday, DayOfWeek.Friday, DayOfWeek.Saturday, DayOfWeek.Sunday
+    ];
+
+    string GetInitials(string fullName)
+    {
+        var parts = fullName
+            .Split(' ', StringSplitOptions.RemoveEmptyEntries)
+            .Where(p => !p.EndsWith('.'))
+            .Take(2)
+            .Select(p => char.ToUpperInvariant(p[0]));
+        var result = string.Concat(parts);
+        return string.IsNullOrWhiteSpace(result) ? "DR" : result;
+    }
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+    <div>
+        <span class="vet-section-eyebrow mb-1">Uzman Kadromuz</span>
+        <h2 class="vet-section-title mb-1">Veteriner Hekimlerimiz</h2>
+        <p class="text-muted mb-0">
+            İsim, uzmanlık alanı, hizmet ve müsaitlik gün/saatine göre arama yaparak evcil dostunuz için uygun hekimi bulun.
+        </p>
+    </div>
+    <span class="badge rounded-pill px-3 py-2" style="background-color: var(--vet-primary-soft); color: var(--vet-primary); font-size: 0.85rem;">
+        @Model.Veterinarians.Count hekim listeleniyor
+    </span>
+</div>
+
+<!-- Arama ve Filtreleme Barı -->
+<div class="vet-card p-4 mb-4">
+    <form method="get" asp-controller="Vets" asp-action="Index" class="row g-3 align-items-end">
+        <div class="col-md-6 col-lg-3">
+            <label for="search" class="form-label small fw-semibold text-muted">Hekim Adı</label>
+            <input type="text" id="search" name="search" value="@Model.Search" class="form-control" placeholder="Örn: Gökhan..." />
+        </div>
+
+        <div class="col-md-6 col-lg-3">
+            <label for="specialtyId" class="form-label small fw-semibold text-muted">Uzmanlık Alanı</label>
+            <select id="specialtyId" name="specialtyId" class="form-select">
+                <option value="">Tümü</option>
+                @foreach (var spec in Model.Specialties)
+                {
+                    <option value="@spec.Id" selected="@(Model.SpecialtyId == spec.Id)">@spec.Name</option>
+                }
+            </select>
+        </div>
+
+        <div class="col-md-6 col-lg-2">
+            <label for="serviceId" class="form-label small fw-semibold text-muted">Hizmet</label>
+            <select id="serviceId" name="serviceId" class="form-select">
+                <option value="">Tümü</option>
+                @foreach (var svc in Model.Services)
+                {
+                    <option value="@svc.Id" selected="@(Model.ServiceId == svc.Id)">@svc.Name</option>
+                }
+            </select>
+        </div>
+
+        <div class="col-6 col-lg-2">
+            <label for="dayOfWeek" class="form-label small fw-semibold text-muted">Gün</label>
+            <select id="dayOfWeek" name="dayOfWeek" class="form-select">
+                <option value="">Fark etmez</option>
+                @foreach (var day in orderedDays)
+                {
+                    <option value="@((int)day)" selected="@(Model.DayOfWeek == day)">@TurkishDayHelper.GetDayName(day)</option>
+                }
+            </select>
+        </div>
+
+        <div class="col-6 col-lg-2">
+            <label for="time" class="form-label small fw-semibold text-muted">Saat</label>
+            <input type="time" id="time" name="time" value="@(Model.Time?.ToString("HH:mm"))" class="form-control" />
+        </div>
+
+        <div class="col-12 d-flex justify-content-end gap-2 pt-1">
+            @if (Model.HasActiveFilter)
+            {
+                <a asp-controller="Vets" asp-action="Index" class="btn btn-vet-outline btn-sm px-3 py-2">
+                    <i class="bi bi-x-circle me-1"></i>Filtreleri Temizle
+                </a>
+            }
+            <button type="submit" class="btn btn-vet-primary btn-sm px-4 py-2">
+                <i class="bi bi-funnel-fill me-1"></i>Filtrele
+            </button>
+        </div>
+    </form>
+</div>
+
+@if (Model.Veterinarians.Count == 0)
+{
+    <div class="vet-card p-5 text-center">
+        <div class="vet-icon-box accent mx-auto mb-3" style="width: 60px; height: 60px; font-size: 1.6rem;">
+            <i class="bi bi-search"></i>
+        </div>
+        <h5 class="fw-bold mb-2">Arama kriterlerinize uygun veteriner bulunamadı</h5>
+        <p class="text-muted small mb-3">Farklı bir uzmanlık alanı, gün veya saat seçerek tekrar deneyebilirsiniz.</p>
+        <a asp-controller="Vets" asp-action="Index" class="btn btn-vet-outline btn-sm px-4">Tüm Veterinerleri Göster</a>
+    </div>
+}
+else
+{
+    <div class="row g-4">
+        @foreach (var vet in Model.Veterinarians)
+        {
+            <div class="col-lg-4">
+                <div class="vet-card p-4 h-100 d-flex flex-column justify-content-between">
+                    <div>
+                        <div class="d-flex align-items-center gap-3 mb-3">
+                            @if (!string.IsNullOrWhiteSpace(vet.ProfilePhotoPath))
+                            {
+                                <img src="@vet.ProfilePhotoPath" alt="@vet.FullName" class="vet-doctor-avatar" />
+                            }
+                            else
+                            {
+                                <div class="vet-doctor-avatar">@GetInitials(vet.FullName)</div>
+                            }
+                            <div>
+                                <h5 class="fw-bold mb-1">
+                                    <a asp-controller="Vets" asp-action="Details" asp-route-id="@vet.ProfileId"
+                                       class="text-decoration-none" style="color: var(--vet-ink);">
+                                        @vet.FullName
+                                    </a>
+                                </h5>
+                                <small class="text-muted">@vet.ServiceNames.Count klinik hizmeti</small>
+                            </div>
+                        </div>
+
+                        <div class="d-flex flex-wrap gap-1 mb-3">
+                            @foreach (var spec in vet.Specialties)
+                            {
+                                <span class="vet-specialty-pill">@spec</span>
+                            }
+                        </div>
+
+                        @if (!string.IsNullOrWhiteSpace(vet.Bio))
+                        {
+                            <p class="text-muted small mb-3">@vet.Bio</p>
+                        }
+
+                        <div class="mb-3">
+                            <small class="text-muted fw-semibold d-block mb-1">
+                                <i class="bi bi-clock me-1"></i>Müsait Günler
+                            </small>
+                            <div class="d-flex flex-wrap gap-1">
+                                @foreach (var day in vet.WorkingDays)
+                                {
+                                    <span class="vet-day-pill" title="@day.DayName: @day.StartTime.ToString("HH:mm") - @day.EndTime.ToString("HH:mm")">
+                                        @day.ShortDayName @day.StartTime.ToString("HH:mm")–@day.EndTime.ToString("HH:mm")
+                                    </span>
+                                }
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="pt-3 border-top d-flex gap-2">
+                        @if (!isAuthenticated)
+                        {
+                            <a asp-controller="Vets" asp-action="Details" asp-route-id="@vet.ProfileId"
+                               class="btn btn-vet-outline btn-sm flex-fill">
+                                <i class="bi bi-info-circle me-1"></i>Detaylar
+                            </a>
+                            <a asp-controller="Account" asp-action="Login"
+                               asp-route-returnUrl="@Url.Action("Details", "Vets", new { id = vet.ProfileId })"
+                               class="btn btn-vet-accent btn-sm flex-fill">
+                                <i class="bi bi-calendar-check me-1"></i>Randevu Al
+                            </a>
+                        }
+                        else
+                        {
+                            <a asp-controller="Vets" asp-action="Details" asp-route-id="@vet.ProfileId"
+                               class="btn btn-vet-primary btn-sm flex-fill">
+                                <i class="bi bi-info-circle me-1"></i>Detaylar &amp; Çalışma Saatleri
+                            </a>
+                        }
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}

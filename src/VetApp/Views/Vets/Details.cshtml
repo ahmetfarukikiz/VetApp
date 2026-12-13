@@ -1,0 +1,162 @@
+@model VetApp.Models.ViewModels.Vets.PublicVetDetailsViewModel
+@{
+    ViewData["Title"] = Model.FullName;
+    var isAuthenticated = User.Identity?.IsAuthenticated == true;
+
+    string GetInitials(string fullName)
+    {
+        var parts = fullName
+            .Split(' ', StringSplitOptions.RemoveEmptyEntries)
+            .Where(p => !p.EndsWith('.'))
+            .Take(2)
+            .Select(p => char.ToUpperInvariant(p[0]));
+        var result = string.Concat(parts);
+        return string.IsNullOrWhiteSpace(result) ? "DR" : result;
+    }
+}
+
+<div class="mb-4">
+    <a asp-controller="Vets" asp-action="Index" class="btn btn-vet-outline btn-sm px-3 py-2">
+        <i class="bi bi-arrow-left me-1"></i>Tüm Veterinerlere Dön
+    </a>
+</div>
+
+<div class="row g-4">
+    <!-- Sol Profil Özeti -->
+    <div class="col-lg-4">
+        <div class="vet-card p-4 h-100 d-flex flex-column justify-content-between">
+            <div>
+                <div class="text-center mb-4">
+                    @if (!string.IsNullOrWhiteSpace(Model.ProfilePhotoPath))
+                    {
+                        <img src="@Model.ProfilePhotoPath" alt="@Model.FullName"
+                             class="vet-doctor-avatar mx-auto mb-3" style="width: 96px; height: 96px; font-size: 2rem;" />
+                    }
+                    else
+                    {
+                        <div class="vet-doctor-avatar mx-auto mb-3" style="width: 96px; height: 96px; font-size: 2rem;">
+                            @GetInitials(Model.FullName)
+                        </div>
+                    }
+                    <h3 class="fw-bold mb-1">@Model.FullName</h3>
+                    <span class="text-muted small">Veteriner Hekim · İkizler Veteriner Kliniği</span>
+                </div>
+
+                <div class="mb-4">
+                    <div class="small fw-semibold text-muted mb-2">Uzmanlık Alanları</div>
+                    <div class="d-flex flex-wrap gap-1">
+                        @foreach (var spec in Model.Specialties)
+                        {
+                            <span class="vet-specialty-pill">@spec</span>
+                        }
+                    </div>
+                </div>
+
+                @if (!string.IsNullOrWhiteSpace(Model.Bio))
+                {
+                    <div class="mb-4">
+                        <div class="small fw-semibold text-muted mb-1">Hakkında</div>
+                        <p class="text-muted small mb-0">@Model.Bio</p>
+                    </div>
+                }
+
+                @if (!string.IsNullOrWhiteSpace(Model.PhoneNumber))
+                {
+                    <div class="p-3 bg-light rounded-3 small mb-4">
+                        <i class="bi bi-telephone-fill me-2" style="color: var(--vet-primary);"></i>
+                        <span>@Model.PhoneNumber</span>
+                    </div>
+                }
+            </div>
+
+            <div class="pt-3 border-top">
+                @if (!isAuthenticated)
+                {
+                    <p class="small text-muted mb-2">
+                        <i class="bi bi-lock me-1"></i>Randevu oluşturmak için üye girişi yapmanız gerekir.
+                    </p>
+                    <a asp-controller="Account" asp-action="Login"
+                       asp-route-returnUrl="@Url.Action("Details", "Vets", new { id = Model.ProfileId })"
+                       class="btn btn-vet-accent w-100 py-2">
+                        <i class="bi bi-box-arrow-in-right me-2"></i>Giriş Yap &amp; Randevu Al
+                    </a>
+                }
+                else if (User.IsInRole(Roles.Member))
+                {
+                    <div class="alert alert-light border small text-muted mb-0">
+                        <i class="bi bi-calendar-check me-1" style="color: var(--vet-primary);"></i>
+                        Bu hekimden doğrudan randevu oluşturma akışı bir sonraki randevu aşamasında aktifleşecektir.
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <!-- Sağ Sütun: Hizmetler & 7 Günlük Müsaitlik -->
+    <div class="col-lg-8">
+        <div class="vet-card p-4 mb-4">
+            <h5 class="fw-bold mb-3" style="color: var(--vet-primary);">
+                <i class="bi bi-list-check me-2"></i>Verebildiği Hizmetler
+            </h5>
+
+            @if (Model.Services.Count == 0)
+            {
+                <p class="text-muted small mb-0">Bu hekim için henüz aktif hizmet tanımlanmamış.</p>
+            }
+            else
+            {
+                <div class="row g-3">
+                    @foreach (var svc in Model.Services)
+                    {
+                        <div class="col-md-6">
+                            <div class="p-3 border rounded-3 h-100 d-flex flex-column justify-content-between">
+                                <div>
+                                    <div class="fw-bold mb-1">@svc.Name</div>
+                                    @if (!string.IsNullOrWhiteSpace(svc.Description))
+                                    {
+                                        <p class="text-muted small mb-2">@svc.Description</p>
+                                    }
+                                </div>
+                                <div class="d-flex justify-content-between align-items-center pt-2 border-top">
+                                    <span class="vet-duration-badge"><i class="bi bi-clock me-1"></i>@svc.DurationMinutes dk</span>
+                                    <span class="vet-price-badge">@svc.Price.ToString("N0") ₺</span>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+
+        <div class="vet-card p-4">
+            <h5 class="fw-bold mb-3" style="color: var(--vet-primary);">
+                <i class="bi bi-calendar-week me-2"></i>Haftalık Müsaitlik Saatleri
+            </h5>
+
+            <div class="table-responsive">
+                <table class="table table-borderless align-middle mb-0">
+                    <tbody>
+                        @foreach (var day in Model.WeeklySchedule)
+                        {
+                            <tr class="border-bottom">
+                                <td class="fw-semibold py-2">@day.DayName</td>
+                                <td class="text-end py-2">
+                                    @if (day.IsAvailable)
+                                    {
+                                        <span class="vet-day-pill px-3 py-1">
+                                            @day.StartTime.ToString("HH:mm") - @day.EndTime.ToString("HH:mm")
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted small">Müsait Değil</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

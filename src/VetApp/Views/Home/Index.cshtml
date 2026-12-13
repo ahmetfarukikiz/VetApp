@@ -67,7 +67,7 @@
                     </button>
                 }
 
-                <a class="btn btn-outline-light btn-lg px-4 rounded-3 fw-semibold" href="#veterinerler">
+                <a class="btn btn-outline-light btn-lg px-4 rounded-3 fw-semibold" asp-controller="Vets" asp-action="Index">
                     <i class="bi bi-people-fill me-2"></i>Veterinerlerimizi İncele
                 </a>
             </div>
@@ -190,9 +190,9 @@
             <span class="vet-section-eyebrow">Uzman Kadromuz</span>
             <h2 class="vet-section-title display-6 mb-0">Veteriner Hekimlerimiz</h2>
         </div>
-        <span class="text-muted small">
-            <i class="bi bi-funnel me-1"></i>Detaylı arama ve saat filtreleme sayfası Modül 7'de açılacaktır
-        </span>
+        <a asp-controller="Vets" asp-action="Index" class="btn btn-vet-outline btn-sm px-3 py-2 align-self-md-end">
+            <i class="bi bi-funnel me-1"></i>Tümünü İncele &amp; Filtrele
+        </a>
     </div>
 
     <div class="row g-4">
@@ -211,7 +211,12 @@
                                 <div class="vet-doctor-avatar">@GetInitials(vet.FullName)</div>
                             }
                             <div>
-                                <h5 class="fw-bold mb-1">@vet.FullName</h5>
+                                <h5 class="fw-bold mb-1">
+                                    <a asp-controller="Vets" asp-action="Details" asp-route-id="@vet.Id"
+                                       class="text-decoration-none" style="color: var(--vet-ink);">
+                                        @vet.FullName
+                                    </a>
+                                </h5>
                                 <small class="text-muted">Veteriner Hekim</small>
                             </div>
                         </div>
