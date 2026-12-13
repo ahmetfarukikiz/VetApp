@@ -6,11 +6,11 @@ using VetApp.Models.ViewModels.Admin;
 
 namespace VetApp.Services;
 
-public class ClinicService
+public class ClinicSettingsService
 {
     private readonly ApplicationDbContext _db;
 
-    public ClinicService(ApplicationDbContext db)
+    public ClinicSettingsService(ApplicationDbContext db)
     {
         _db = db;
     }

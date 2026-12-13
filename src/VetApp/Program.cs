@@ -58,7 +58,7 @@ builder.Services.Configure<SecurityStampValidatorOptions>(options =>
 builder.Services.AddScoped<FileUploadService>();
 builder.Services.AddScoped<UserDeactivationService>();
 builder.Services.AddScoped<HomeService>();
-builder.Services.AddScoped<ClinicService>();
+builder.Services.AddScoped<ClinicSettingsService>();
 builder.Services.AddScoped<ServiceCatalogService>();
 builder.Services.AddScoped<VeterinarianAdminService>();
 builder.Services.AddScoped<MemberAdminService>();

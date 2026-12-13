@@ -12,7 +12,7 @@
         <a asp-area="Admin" asp-controller="Home" asp-action="Index" class="btn btn-vet-outline btn-sm px-3 py-2">
             <i class="bi bi-arrow-left me-1"></i>Yönetim Merkezi
         </a>
-        <a asp-area="Admin" asp-controller="Services" asp-action="Create" class="btn btn-vet-primary btn-sm px-3 py-2">
+        <a asp-area="Admin" asp-controller="ServiceCatalog" asp-action="Create" class="btn btn-vet-primary btn-sm px-3 py-2">
             <i class="bi bi-plus-lg me-1"></i>Yeni Hizmet Ekle
         </a>
     </div>
@@ -74,7 +74,7 @@
                             </td>
                             <td class="text-end pe-4">
                                 <div class="d-inline-flex gap-1">
-                                    <a asp-area="Admin" asp-controller="Services" asp-action="Edit" asp-route-id="@item.Id"
+                                    <a asp-area="Admin" asp-controller="ServiceCatalog" asp-action="Edit" asp-route-id="@item.Id"
                                        class="btn btn-sm btn-outline-primary rounded-2" title="Düzenle">
                                         <i class="bi bi-pencil-square"></i>
                                     </a>
@@ -85,7 +85,7 @@
                                             ? $"'{item.Name}' hizmetine bağlı {item.AppointmentCount} randevu var. Geçmiş verileri korumak için hizmet pasife alınacak. Onaylıyor musunuz?"
                                             : $"'{item.Name}' hizmetini kalıcı olarak silmek istediğinize emin misiniz?";
 
-                                        <form asp-area="Admin" asp-controller="Services" asp-action="Delete" asp-route-id="@item.Id"
+                                        <form asp-area="Admin" asp-controller="ServiceCatalog" asp-action="Delete" asp-route-id="@item.Id"
                                               method="post" class="d-inline"
                                               onsubmit="return confirm('@confirmMessage.Replace("'", "\\'")');">
                                             <button type="submit" class="btn btn-sm btn-outline-danger rounded-2"
@@ -96,7 +96,7 @@
                                     }
                                     else
                                     {
-                                        <form asp-area="Admin" asp-controller="Services" asp-action="Restore" asp-route-id="@item.Id"
+                                        <form asp-area="Admin" asp-controller="ServiceCatalog" asp-action="Restore" asp-route-id="@item.Id"
                                               method="post" class="d-inline">
                                             <button type="submit" class="btn btn-sm btn-outline-success rounded-2" title="Yeniden Aktifleştir">
                                                 <i class="bi bi-arrow-counterclockwise"></i>

@@ -9,16 +9,16 @@ namespace VetApp.Areas.Admin.Controllers;
 [Authorize(Roles = Roles.Admin)]
 public class HomeController : Controller
 {
-    private readonly ClinicService _clinicService;
+    private readonly ClinicSettingsService _clinicSettingsService;
 
-    public HomeController(ClinicService clinicService)
+    public HomeController(ClinicSettingsService clinicSettingsService)
     {
-        _clinicService = clinicService;
+        _clinicSettingsService = clinicSettingsService;
     }
 
     public async Task<IActionResult> Index()
     {
-        var summary = await _clinicService.GetAdminSummaryAsync();
+        var summary = await _clinicSettingsService.GetAdminSummaryAsync();
         return View(summary);
     }
 }

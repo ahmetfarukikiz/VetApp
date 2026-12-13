@@ -8,11 +8,11 @@ namespace VetApp.Areas.Admin.Controllers;
 
 [Area("Admin")]
 [Authorize(Roles = Roles.Admin)]
-public class ServicesController : Controller
+public class ServiceCatalogController : Controller
 {
     private readonly ServiceCatalogService _serviceCatalog;
 
-    public ServicesController(ServiceCatalogService serviceCatalog)
+    public ServiceCatalogController(ServiceCatalogService serviceCatalog)
     {
         _serviceCatalog = serviceCatalog;
     }

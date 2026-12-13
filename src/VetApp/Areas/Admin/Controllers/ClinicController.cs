@@ -11,17 +11,17 @@ namespace VetApp.Areas.Admin.Controllers;
 [Authorize(Roles = Roles.Admin)]
 public class ClinicController : Controller
 {
-    private readonly ClinicService _clinicService;
+    private readonly ClinicSettingsService _clinicSettingsService;
 
-    public ClinicController(ClinicService clinicService)
+    public ClinicController(ClinicSettingsService clinicSettingsService)
     {
-        _clinicService = clinicService;
+        _clinicSettingsService = clinicSettingsService;
     }
 
     [HttpGet]
     public async Task<IActionResult> Index()
     {
-        var model = await _clinicService.GetClinicForEditAsync();
+        var model = await _clinicSettingsService.GetClinicForEditAsync();
         if (model is null)
             return NotFound();
 
@@ -40,7 +40,7 @@ public class ClinicController : Controller
         if (!ModelState.IsValid)
             return View(model);
 
-        var result = await _clinicService.UpdateClinicAsync(model);
+        var result = await _clinicSettingsService.UpdateClinicAsync(model);
         if (!result.Succeeded)
         {
             ModelState.AddModelError(string.Empty, result.ErrorMessage!);
