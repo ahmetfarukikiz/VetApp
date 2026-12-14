@@ -18,6 +18,19 @@ public class PetService
         _fileUpload = fileUpload;
     }
 
+    public async Task<PetFormViewModel> BuildCreateFormAsync()
+    {
+        return new PetFormViewModel
+        {
+            AvailableSpecies = await GetSpeciesOptionsAsync()
+        };
+    }
+
+    public async Task PopulateSpeciesOptionsAsync(PetFormViewModel model)
+    {
+        model.AvailableSpecies = await GetSpeciesOptionsAsync();
+    }
+
     public async Task<MemberAccountSummary> GetMemberSummaryAsync(string ownerId)
     {
         var today = ClinicTimeHelper.Today;
@@ -53,7 +66,7 @@ public class PetService
             {
                 p.Id,
                 p.Name,
-                p.Species,
+                SpeciesName = p.Species.Name,
                 p.Breed,
                 p.BirthDate,
                 p.WeightKg,
@@ -77,7 +90,7 @@ public class PetService
             .Select(r => new PetListItemViewModel(
                 r.Id,
                 r.Name,
-                r.Species,
+                r.SpeciesName,
                 r.Breed,
                 r.BirthDate,
                 r.WeightKg,
@@ -101,7 +114,7 @@ public class PetService
             .Select(p => new PetDetailsViewModel(
                 p.Id,
                 p.Name,
-                p.Species,
+                p.Species.Name,
                 p.Breed,
                 p.BirthDate,
                 p.WeightKg,
@@ -128,7 +141,7 @@ public class PetService
 
     public async Task<PetFormViewModel?> GetForEditAsync(int petId, string ownerId)
     {
-        return await _db.Pets
+        var model = await _db.Pets
             .AsNoTracking()
             .Where(p => p.Id == petId && p.OwnerId == ownerId && p.IsActive)
             .OrderBy(p => p.Id)
@@ -136,18 +149,24 @@ public class PetService
             {
                 Id = p.Id,
                 Name = p.Name,
-                Species = p.Species,
+                SpeciesId = p.SpeciesId,
                 Breed = p.Breed,
                 BirthDate = p.BirthDate,
                 WeightKg = p.WeightKg,
                 ExistingPhotoPath = p.PhotoPath
             })
             .FirstOrDefaultAsync();
+
+        if (model is null)
+            return null;
+
+        model.AvailableSpecies = await GetSpeciesOptionsAsync();
+        return model;
     }
 
     public async Task<ServiceResult<int>> CreateAsync(string ownerId, PetFormViewModel model)
     {
-        var validationError = ValidatePetRules(model);
+        var validationError = await ValidatePetRulesAsync(model);
         if (validationError is not null)
             return ServiceResult<int>.Fail(validationError);
 
@@ -165,7 +184,7 @@ public class PetService
         {
             OwnerId = ownerId,
             Name = model.Name.Trim(),
-            Species = model.Species.Trim(),
+            SpeciesId = model.SpeciesId!.Value,
             Breed = model.Breed.Trim(),
             BirthDate = model.BirthDate,
             WeightKg = Math.Round(model.WeightKg, 2),
@@ -189,7 +208,7 @@ public class PetService
         if (pet is null)
             return ServiceResult.Fail("Evcil hayvan kaydı bulunamadı.");
 
-        var validationError = ValidatePetRules(model);
+        var validationError = await ValidatePetRulesAsync(model);
         if (validationError is not null)
             return ServiceResult.Fail(validationError);
 
@@ -209,7 +228,7 @@ public class PetService
         }
 
         pet.Name = model.Name.Trim();
-        pet.Species = model.Species.Trim();
+        pet.SpeciesId = model.SpeciesId!.Value;
         pet.Breed = model.Breed.Trim();
         pet.BirthDate = model.BirthDate;
         pet.WeightKg = Math.Round(model.WeightKg, 2);
@@ -279,8 +298,20 @@ public class PetService
         return ServiceResult<string>.Ok($"'{pet.Name}' kaydı kalıcı olarak silindi.");
     }
 
-    private static string? ValidatePetRules(PetFormViewModel model)
+    private async Task<List<SpeciesOption>> GetSpeciesOptionsAsync()
     {
+        return await _db.Species
+            .AsNoTracking()
+            .OrderBy(s => s.Id)
+            .Select(s => new SpeciesOption(s.Id, s.Name))
+            .ToListAsync();
+    }
+
+    private async Task<string?> ValidatePetRulesAsync(PetFormViewModel model)
+    {
+        if (!model.SpeciesId.HasValue || !await _db.Species.AnyAsync(s => s.Id == model.SpeciesId.Value))
+            return "Lütfen geçerli bir hayvan türü seçiniz.";
+
         var today = ClinicTimeHelper.Today;
         if (model.BirthDate > today)
             return "Doğum tarihi bugünden ileri bir tarih olamaz.";

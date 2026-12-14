@@ -25,9 +25,10 @@ public class ServiceCatalogController : Controller
     }
 
     [HttpGet]
-    public IActionResult Create()
+    public async Task<IActionResult> Create()
     {
-        return View(new ClinicServiceFormViewModel());
+        var model = await _serviceCatalog.BuildCreateFormAsync();
+        return View(model);
     }
 
     [HttpPost]
@@ -35,11 +36,15 @@ public class ServiceCatalogController : Controller
     public async Task<IActionResult> Create(ClinicServiceFormViewModel model)
     {
         if (!ModelState.IsValid)
+        {
+            await _serviceCatalog.PopulateSpeciesOptionsAsync(model);
             return View(model);
+        }
 
         var result = await _serviceCatalog.CreateAsync(model);
         if (!result.Succeeded)
         {
+            await _serviceCatalog.PopulateSpeciesOptionsAsync(model);
             ModelState.AddModelError(nameof(model.Name), result.ErrorMessage!);
             return View(model);
         }
@@ -63,11 +68,15 @@ public class ServiceCatalogController : Controller
     public async Task<IActionResult> Edit(ClinicServiceFormViewModel model)
     {
         if (!ModelState.IsValid)
+        {
+            await _serviceCatalog.PopulateSpeciesOptionsAsync(model);
             return View(model);
+        }
 
         var result = await _serviceCatalog.UpdateAsync(model);
         if (!result.Succeeded)
         {
+            await _serviceCatalog.PopulateSpeciesOptionsAsync(model);
             ModelState.AddModelError(string.Empty, result.ErrorMessage!);
             return View(model);
         }

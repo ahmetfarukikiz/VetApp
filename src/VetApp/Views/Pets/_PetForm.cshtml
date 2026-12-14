@@ -30,18 +30,15 @@
     </div>
 
     <div class="col-md-6">
-        <label asp-for="Species" class="form-label fw-semibold"></label>
-        <input asp-for="Species" class="form-control" list="petSpeciesOptions" placeholder="Örn: Kedi, Köpek, Papağan" />
-        <datalist id="petSpeciesOptions">
-            <option value="Kedi"></option>
-            <option value="Köpek"></option>
-            <option value="Papağan"></option>
-            <option value="Kuş"></option>
-            <option value="Tavşan"></option>
-            <option value="Hamster"></option>
-            <option value="Kaplumbağa"></option>
-        </datalist>
-        <span asp-validation-for="Species" class="text-danger small"></span>
+        <label asp-for="SpeciesId" class="form-label fw-semibold"></label>
+        <select asp-for="SpeciesId" class="form-select">
+            <option value="">Hayvan türü seçiniz...</option>
+            @foreach (var species in Model.AvailableSpecies)
+            {
+                <option value="@species.Id">@species.Name</option>
+            }
+        </select>
+        <span asp-validation-for="SpeciesId" class="text-danger small"></span>
     </div>
 </div>
 

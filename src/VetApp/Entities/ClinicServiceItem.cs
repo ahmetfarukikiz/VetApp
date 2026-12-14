@@ -21,6 +21,7 @@ public class ClinicServiceItem
 
     public bool IsActive { get; set; } = true;
 
+    public ICollection<Species> TargetSpecies { get; set; } = new List<Species>();
     public ICollection<VeterinarianProfile> Veterinarians { get; set; } = new List<VeterinarianProfile>();
     public ICollection<Appointment> Appointments { get; set; } = new List<Appointment>();
 }

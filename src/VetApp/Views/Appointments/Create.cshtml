@@ -6,6 +6,24 @@
     var minDate = ClinicTimeHelper.Today.ToString("yyyy-MM-dd");
     var maxDate = ClinicTimeHelper.Today.AddDays(180).ToString("yyyy-MM-dd");
 
+    var petPayload = Model.Pets.Select(p => new
+    {
+        id = p.Id,
+        name = p.Name,
+        speciesId = p.SpeciesId,
+        speciesName = p.SpeciesName
+    });
+
+    var servicePayload = Model.Services.Select(s => new
+    {
+        id = s.Id,
+        name = s.Name,
+        duration = s.DurationMinutes,
+        priceText = s.Price.ToString("N0"),
+        targetSpeciesIds = s.TargetSpeciesIds,
+        targetSpeciesNames = s.TargetSpeciesNames
+    });
+
     var vetSchedulePayload = Model.Veterinarians.Select(v => new
     {
         id = v.ProfileId,
@@ -55,11 +73,11 @@
                     <div class="row g-3 mb-3">
                         <div class="col-md-6">
                             <label asp-for="PetId" class="form-label fw-semibold"></label>
-                            <select asp-for="PetId" class="form-select">
+                            <select asp-for="PetId" id="petSelect" class="form-select">
                                 <option value="">Evcil hayvan seçiniz...</option>
                                 @foreach (var pet in Model.Pets)
                                 {
-                                    <option value="@pet.Id">@pet.Name (@pet.Species · @pet.Breed)</option>
+                                    <option value="@pet.Id">@pet.Name (@pet.SpeciesName · @pet.Breed)</option>
                                 }
                             </select>
                             <span asp-validation-for="PetId" class="text-danger small"></span>
@@ -71,12 +89,13 @@
                                 <option value="">Hizmet seçiniz...</option>
                                 @foreach (var svc in Model.Services)
                                 {
-                                    <option value="@svc.Id" data-duration="@svc.DurationMinutes" data-price="@svc.Price.ToString("N0")">
+                                    <option value="@svc.Id">
                                         @svc.Name (@svc.DurationMinutes dk · @svc.Price.ToString("N0") ₺)
                                     </option>
                                 }
                             </select>
                             <span asp-validation-for="ServiceId" class="text-danger small"></span>
+                            <div id="serviceFilterHint" class="form-text small"></div>
                         </div>
                     </div>
 
@@ -146,15 +165,52 @@
     <partial name="_ValidationScriptsPartial" />
     <script>
         (function () {
+            const pets = @Html.Raw(JsonSerializer.Serialize(petPayload));
+            const services = @Html.Raw(JsonSerializer.Serialize(servicePayload));
             const vets = @Html.Raw(JsonSerializer.Serialize(vetSchedulePayload));
+
+            const petSelect = document.getElementById('petSelect');
             const serviceSelect = document.getElementById('serviceSelect');
             const vetSelect = document.getElementById('vetSelect');
+            const serviceFilterHint = document.getElementById('serviceFilterHint');
             const vetFilterHint = document.getElementById('vetFilterHint');
             const scheduleBox = document.getElementById('vetScheduleBox');
             const scheduleTitle = document.getElementById('vetScheduleTitle');
             const scheduleDays = document.getElementById('vetScheduleDays');
 
-            if (!serviceSelect || !vetSelect) return;
+            if (!petSelect || !serviceSelect || !vetSelect) return;
+
+            function filterServicesByPet() {
+                const selectedPetId = parseInt(petSelect.value, 10);
+                const currentServiceId = parseInt(serviceSelect.value, 10);
+                const selectedPet = pets.find(p => p.id === selectedPetId);
+
+                const matchingServices = selectedPet
+                    ? services.filter(s => s.targetSpeciesIds.length === 0 || s.targetSpeciesIds.includes(selectedPet.speciesId))
+                    : services;
+
+                serviceSelect.innerHTML = '<option value="">Hizmet seçiniz...</option>';
+
+                matchingServices.forEach(function (svc) {
+                    const opt = document.createElement('option');
+                    opt.value = svc.id;
+                    opt.textContent = `${svc.name} (${svc.duration} dk · ${svc.priceText} ₺)`;
+                    if (svc.id === currentServiceId) {
+                        opt.selected = true;
+                    }
+                    serviceSelect.appendChild(opt);
+                });
+
+                if (selectedPet) {
+                    serviceFilterHint.textContent = matchingServices.length > 0
+                        ? `${selectedPet.name} (${selectedPet.speciesName}) için uygun ${matchingServices.length} hizmet listeleniyor.`
+                        : `${selectedPet.speciesName} türü için tanımlı aktif hizmet bulunamadı.`;
+                } else {
+                    serviceFilterHint.textContent = 'Evcil hayvanınızı seçtiğinizde yalnızca o türe uygun hizmetler listelenir.';
+                }
+
+                filterVetsByService();
+            }
 
             function filterVetsByService() {
                 const selectedServiceId = parseInt(serviceSelect.value, 10);
@@ -209,10 +265,11 @@
                 scheduleBox.classList.remove('d-none');
             }
 
+            petSelect.addEventListener('change', filterServicesByPet);
             serviceSelect.addEventListener('change', filterVetsByService);
             vetSelect.addEventListener('change', renderVetSchedule);
 
-            filterVetsByService();
+            filterServicesByPet();
         })();
     </script>
 }

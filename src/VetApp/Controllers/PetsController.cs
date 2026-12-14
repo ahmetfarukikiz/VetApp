@@ -35,9 +35,10 @@ public class PetsController : Controller
     }
 
     [HttpGet]
-    public IActionResult Create()
+    public async Task<IActionResult> Create()
     {
-        return View(new PetFormViewModel());
+        var model = await _petService.BuildCreateFormAsync();
+        return View(model);
     }
 
     [HttpPost]
@@ -45,11 +46,15 @@ public class PetsController : Controller
     public async Task<IActionResult> Create(PetFormViewModel model)
     {
         if (!ModelState.IsValid)
+        {
+            await _petService.PopulateSpeciesOptionsAsync(model);
             return View(model);
+        }
 
         var result = await _petService.CreateAsync(GetCurrentUserId(), model);
         if (!result.Succeeded)
         {
+            await _petService.PopulateSpeciesOptionsAsync(model);
             ModelState.AddModelError(string.Empty, result.ErrorMessage!);
             return View(model);
         }
@@ -84,6 +89,7 @@ public class PetsController : Controller
                 return NotFound();
 
             model.ExistingPhotoPath = existing.ExistingPhotoPath;
+            model.AvailableSpecies = existing.AvailableSpecies;
             return View(model);
         }
 
@@ -95,6 +101,7 @@ public class PetsController : Controller
                 return NotFound();
 
             model.ExistingPhotoPath = existing.ExistingPhotoPath;
+            model.AvailableSpecies = existing.AvailableSpecies;
             ModelState.AddModelError(string.Empty, result.ErrorMessage!);
             return View(model);
         }

@@ -6,6 +6,8 @@ namespace VetApp.Models.ViewModels.Pets;
 
 public record MemberAccountSummary(int ActivePetCount, int ActiveAppointmentCount);
 
+public record SpeciesOption(int Id, string Name);
+
 public record PetListItemViewModel(
     int Id,
     string Name,
@@ -48,10 +50,9 @@ public class PetFormViewModel
     [Display(Name = "Adı")]
     public string Name { get; set; } = string.Empty;
 
-    [Required(ErrorMessage = "Tür bilgisi zorunludur.")]
-    [StringLength(60, MinimumLength = 2, ErrorMessage = "Tür en az 2, en fazla 60 karakter olmalıdır.")]
+    [Required(ErrorMessage = "Hayvan türü seçimi zorunludur.")]
     [Display(Name = "Türü")]
-    public string Species { get; set; } = string.Empty;
+    public int? SpeciesId { get; set; }
 
     [Required(ErrorMessage = "Irk bilgisi zorunludur.")]
     [StringLength(80, MinimumLength = 2, ErrorMessage = "Irk en az 2, en fazla 80 karakter olmalıdır.")]
@@ -75,6 +76,8 @@ public class PetFormViewModel
 
     [Display(Name = "Mevcut fotoğrafı kaldır")]
     public bool RemovePhoto { get; set; }
+
+    public List<SpeciesOption> AvailableSpecies { get; set; } = [];
 }
 
 public static class PetDisplayHelper

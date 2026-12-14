@@ -59,7 +59,7 @@ public class AppointmentService
             .Where(p => p.OwnerId == ownerId && p.IsActive)
             .OrderBy(p => p.Name)
             .ThenBy(p => p.Id)
-            .Select(p => new BookingPetOption(p.Id, p.Name, p.Species, p.Breed))
+            .Select(p => new BookingPetOption(p.Id, p.Name, p.SpeciesId, p.Species.Name, p.Breed))
             .ToListAsync();
 
         model.Services = await _db.ClinicServices
@@ -67,7 +67,13 @@ public class AppointmentService
             .Where(s => s.IsActive)
             .OrderBy(s => s.Name)
             .ThenBy(s => s.Id)
-            .Select(s => new BookingServiceOption(s.Id, s.Name, s.DurationMinutes, s.Price))
+            .Select(s => new BookingServiceOption(
+                s.Id,
+                s.Name,
+                s.DurationMinutes,
+                s.Price,
+                s.TargetSpecies.Select(sp => sp.Id).ToList(),
+                s.TargetSpecies.OrderBy(sp => sp.Name).Select(sp => sp.Name).ToList()))
             .ToListAsync();
 
         var vetRows = await _db.VeterinarianProfiles
@@ -272,6 +278,13 @@ public class AppointmentService
             .AsNoTracking()
             .Where(p => p.Id == petId && p.OwnerId == ownerId && p.IsActive)
             .OrderBy(p => p.Id)
+            .Select(p => new
+            {
+                p.Id,
+                p.Name,
+                p.SpeciesId,
+                SpeciesName = p.Species.Name
+            })
             .FirstOrDefaultAsync();
 
         if (pet is null)
@@ -281,10 +294,26 @@ public class AppointmentService
             .AsNoTracking()
             .Where(s => s.Id == serviceId && s.IsActive)
             .OrderBy(s => s.Id)
+            .Select(s => new
+            {
+                s.Id,
+                s.Name,
+                s.DurationMinutes,
+                s.Price,
+                TargetSpeciesIds = s.TargetSpecies.Select(sp => sp.Id).ToList(),
+                TargetSpeciesNames = s.TargetSpecies.OrderBy(sp => sp.Name).Select(sp => sp.Name).ToList()
+            })
             .FirstOrDefaultAsync();
 
         if (service is null)
             return ServiceResult<int>.Fail("Seçilen hizmet bulunamadı veya şu anda aktif değil.");
+
+        if (service.TargetSpeciesIds.Count > 0 && !service.TargetSpeciesIds.Contains(pet.SpeciesId))
+        {
+            var allowedText = string.Join(", ", service.TargetSpeciesNames);
+            return ServiceResult<int>.Fail(
+                $"'{pet.Name}' ({pet.SpeciesName}) için '{service.Name}' hizmeti uygun değildir. Bu hizmet yalnızca şu türler için geçerlidir: {allowedText}.");
+        }
 
         var endTimeSpan = startTime.ToTimeSpan() + TimeSpan.FromMinutes(service.DurationMinutes);
         if (endTimeSpan >= TimeSpan.FromHours(24))
@@ -405,7 +434,7 @@ public class AppointmentService
                 a.Id,
                 a.PetId,
                 a.Pet.Name,
-                a.Pet.Species,
+                a.Pet.Species.Name,
                 a.VeterinarianProfileId,
                 a.VeterinarianProfile.User.FullName,
                 a.Service.Name,
@@ -448,7 +477,7 @@ public class AppointmentService
                 a.Id,
                 a.PetId,
                 a.Pet.Name,
-                a.Pet.Species,
+                a.Pet.Species.Name,
                 a.Pet.Breed,
                 a.VeterinarianProfileId,
                 a.VeterinarianProfile.User.FullName,

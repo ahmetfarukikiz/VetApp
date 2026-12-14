@@ -48,9 +48,15 @@ public record MemberAppointmentDetailsViewModel(
     DateTime CreatedAtUtc,
     DateTime? UpdatedAtUtc);
 
-public record BookingPetOption(int Id, string Name, string Species, string Breed);
+public record BookingPetOption(int Id, string Name, int SpeciesId, string SpeciesName, string Breed);
 
-public record BookingServiceOption(int Id, string Name, int DurationMinutes, decimal Price);
+public record BookingServiceOption(
+    int Id,
+    string Name,
+    int DurationMinutes,
+    decimal Price,
+    List<int> TargetSpeciesIds,
+    List<string> TargetSpeciesNames);
 
 public record BookingVetDaySummary(DayOfWeek DayOfWeek, string ShortDayName, TimeOnly StartTime, TimeOnly EndTime);
 

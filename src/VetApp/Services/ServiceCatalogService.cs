@@ -28,34 +28,61 @@ public class ServiceCatalogService
                 s.Price,
                 s.IsActive,
                 s.Appointments.Count,
-                s.Veterinarians.Count(v => v.User.IsActive)))
+                s.Veterinarians.Count(v => v.User.IsActive),
+                s.TargetSpecies.OrderBy(sp => sp.Name).Select(sp => sp.Name).ToList()))
             .ToListAsync();
+    }
+
+    public async Task<ClinicServiceFormViewModel> BuildCreateFormAsync()
+    {
+        return new ClinicServiceFormViewModel
+        {
+            AllSpecies = await GetAllSpeciesOptionsAsync()
+        };
+    }
+
+    public async Task PopulateSpeciesOptionsAsync(ClinicServiceFormViewModel model)
+    {
+        model.AllSpecies = await GetAllSpeciesOptionsAsync();
     }
 
     public async Task<ClinicServiceFormViewModel?> GetForEditAsync(int id)
     {
-        return await _db.ClinicServices
+        var model = await _db.ClinicServices
             .AsNoTracking()
             .Where(s => s.Id == id)
+            .OrderBy(s => s.Id)
             .Select(s => new ClinicServiceFormViewModel
             {
                 Id = s.Id,
                 Name = s.Name,
                 Description = s.Description,
                 DurationMinutes = s.DurationMinutes,
-                Price = s.Price
+                Price = s.Price,
+                SelectedSpeciesIds = s.TargetSpecies.Select(sp => sp.Id).ToList()
             })
             .FirstOrDefaultAsync();
+
+        if (model is null)
+            return null;
+
+        model.AllSpecies = await GetAllSpeciesOptionsAsync();
+        return model;
     }
 
     public async Task<ServiceResult> CreateAsync(ClinicServiceFormViewModel model)
     {
         var normalizedName = model.Name.Trim();
         var exists = await _db.ClinicServices
-            .AnyAsync(s => EF.Functions.ILike(s.Name, normalizedName)); // == opr. büyük küçük duyarlı
+            .AnyAsync(s => EF.Functions.ILike(s.Name, normalizedName));
 
         if (exists)
             return ServiceResult.Fail("Bu isimde bir hizmet zaten kayıtlı.");
+
+        var selectedIds = model.SelectedSpeciesIds.Distinct().ToList();
+        var targetSpecies = selectedIds.Count > 0
+            ? await _db.Species.Where(sp => selectedIds.Contains(sp.Id)).ToListAsync()
+            : [];
 
         var item = new ClinicServiceItem
         {
@@ -63,7 +90,8 @@ public class ServiceCatalogService
             Description = model.Description?.Trim(),
             DurationMinutes = model.DurationMinutes,
             Price = model.Price,
-            IsActive = true
+            IsActive = true,
+            TargetSpecies = targetSpecies
         };
 
         _db.ClinicServices.Add(item);
@@ -74,7 +102,12 @@ public class ServiceCatalogService
 
     public async Task<ServiceResult> UpdateAsync(ClinicServiceFormViewModel model)
     {
-        var item = await _db.ClinicServices.FindAsync(model.Id);
+        var item = await _db.ClinicServices
+            .Include(s => s.TargetSpecies)
+            .Where(s => s.Id == model.Id)
+            .OrderBy(s => s.Id)
+            .FirstOrDefaultAsync();
+
         if (item is null)
             return ServiceResult.Fail("Hizmet bulunamadı.");
 
@@ -89,6 +122,20 @@ public class ServiceCatalogService
         item.Description = model.Description?.Trim();
         item.DurationMinutes = model.DurationMinutes;
         item.Price = model.Price;
+
+        item.TargetSpecies.Clear();
+        var selectedIds = model.SelectedSpeciesIds.Distinct().ToList();
+        if (selectedIds.Count > 0)
+        {
+            var matchedSpecies = await _db.Species
+                .Where(sp => selectedIds.Contains(sp.Id))
+                .ToListAsync();
+
+            foreach (var sp in matchedSpecies)
+            {
+                item.TargetSpecies.Add(sp);
+            }
+        }
 
         await _db.SaveChangesAsync();
         return ServiceResult.Ok();
@@ -124,5 +171,14 @@ public class ServiceCatalogService
         item.IsActive = true;
         await _db.SaveChangesAsync();
         return ServiceResult<string>.Ok($"'{item.Name}' hizmeti yeniden aktifleştirildi.");
+    }
+
+    private async Task<List<SpeciesCheckItem>> GetAllSpeciesOptionsAsync()
+    {
+        return await _db.Species
+            .AsNoTracking()
+            .OrderBy(s => s.Id)
+            .Select(s => new SpeciesCheckItem(s.Id, s.Name))
+            .ToListAsync();
     }
 }

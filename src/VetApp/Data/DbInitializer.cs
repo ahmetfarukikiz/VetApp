@@ -24,6 +24,7 @@ public static class DbInitializer
         await SeedAdminAsync(userManager, passwordHasher);
         await SeedClinicAsync(db);
         await SeedSpecialtiesAsync(db);
+        await SeedSpeciesAsync(db);
         await SeedClinicServicesAsync(db);
         await SeedVeterinariansAsync(db, userManager);
         await SeedMembersPetsAndAppointmentsAsync(db, userManager);
@@ -128,77 +129,141 @@ public static class DbInitializer
         }
     }
 
+    private static async Task SeedSpeciesAsync(ApplicationDbContext db)
+    {
+        string[] speciesNames =
+        [
+            "Kedi",
+            "Köpek",
+            "Papağan",
+            "Kuş",
+            "Tavşan",
+            "Kemirgen",
+            "Sürüngen",
+            "Diğer"
+        ];
+
+        var existingNames = await db.Species.Select(s => s.Name).ToListAsync();
+        var missing = speciesNames
+            .Where(name => !existingNames.Contains(name))
+            .Select(name => new Species { Name = name })
+            .ToList();
+
+        if (missing.Count > 0)
+        {
+            db.Species.AddRange(missing);
+            await db.SaveChangesAsync();
+        }
+    }
+
     private static async Task SeedClinicServicesAsync(ApplicationDbContext db)
     {
-        if (await db.ClinicServices.AnyAsync())
+        if (!await db.ClinicServices.AnyAsync())
+        {
+            db.ClinicServices.AddRange(
+                new ClinicServiceItem
+                {
+                    Name = "Genel Muayene",
+                    Description = "Kapsamlı fiziksel kontrol, ateş ölçümü ve genel sağlık değerlendirmesi.",
+                    DurationMinutes = 30,
+                    Price = 600.00m,
+                    IsActive = true
+                },
+                new ClinicServiceItem
+                {
+                    Name = "Aşı Uygulaması",
+                    Description = "Kuduz, karma, lösemi ve parazit koruyucu aşı uygulamaları.",
+                    DurationMinutes = 20,
+                    Price = 450.00m,
+                    IsActive = true
+                },
+                new ClinicServiceItem
+                {
+                    Name = "Diş Temizliği",
+                    Description = "Ultrasonik diş taşı temizliği ve ağız sağlığı bakımı.",
+                    DurationMinutes = 45,
+                    Price = 1200.00m,
+                    IsActive = true
+                },
+                new ClinicServiceItem
+                {
+                    Name = "Kısırlaştırma Operasyonu",
+                    Description = "Steril ameliyathane ortamında güvenli kısırlaştırma operasyonu ve ameliyat sonrası takip.",
+                    DurationMinutes = 90,
+                    Price = 3500.00m,
+                    IsActive = true
+                },
+                new ClinicServiceItem
+                {
+                    Name = "Dermatolojik Muayene",
+                    Description = "Deri, tüy dökülmesi ve alerji kaynaklı rahatsızlıkların tanı ve tedavisi.",
+                    DurationMinutes = 30,
+                    Price = 750.00m,
+                    IsActive = true
+                },
+                new ClinicServiceItem
+                {
+                    Name = "Tıraş ve Bakım",
+                    Description = "Hijyenik tüy kesimi, tırnak kesimi ve kulak bakımı.",
+                    DurationMinutes = 60,
+                    Price = 800.00m,
+                    IsActive = true
+                },
+                new ClinicServiceItem
+                {
+                    Name = "Papağan Sağlık Kontrolü ve Tüy Analizi",
+                    Description = "Papağan ve kanatlılar için solunum, kursak, tüy sağlığı ve beslenme kontrolü.",
+                    DurationMinutes = 30,
+                    Price = 700.00m,
+                    IsActive = true
+                },
+                new ClinicServiceItem
+                {
+                    Name = "Papağan Gaga ve Tırnak Bakımı",
+                    Description = "Papağanlarda aşırı uzayan gaga ve tırnakların stressiz ve güvenli şekilde düzeltilmesi.",
+                    DurationMinutes = 20,
+                    Price = 400.00m,
+                    IsActive = true
+                }
+            );
+
+            await db.SaveChangesAsync();
+        }
+
+        // Mevcut veritabanı migration ile yükseltildiğinde de varsayılan hizmet-tür eşleşmelerini idempotent uygula.
+        // Herhangi bir hizmette tür eşleşmesi zaten varsa Admin düzenlemelerini ezmemek için atlanır.
+        var hasAnyMapping = await db.ClinicServices.AnyAsync(s => s.TargetSpecies.Any());
+        if (hasAnyMapping)
             return;
 
-        db.ClinicServices.AddRange(
-            new ClinicServiceItem
+        var speciesByName = await db.Species.ToDictionaryAsync(s => s.Name);
+        var servicesByName = await db.ClinicServices
+            .Include(s => s.TargetSpecies)
+            .ToDictionaryAsync(s => s.Name);
+
+        // Boş bırakılan hizmetler (Genel Muayene, Aşı Uygulaması, Dermatolojik Muayene) tüm türler için geçerlidir.
+        var defaultMappings = new Dictionary<string, string[]>
+        {
+            ["Diş Temizliği"] = ["Kedi", "Köpek"],
+            ["Kısırlaştırma Operasyonu"] = ["Kedi", "Köpek", "Tavşan"],
+            ["Tıraş ve Bakım"] = ["Kedi", "Köpek"],
+            ["Papağan Sağlık Kontrolü ve Tüy Analizi"] = ["Papağan", "Kuş"],
+            ["Papağan Gaga ve Tırnak Bakımı"] = ["Papağan", "Kuş"]
+        };
+
+        foreach (var (serviceName, allowedSpeciesNames) in defaultMappings)
+        {
+            if (!servicesByName.TryGetValue(serviceName, out var service))
+                continue;
+
+            foreach (var spName in allowedSpeciesNames)
             {
-                Name = "Genel Muayene",
-                Description = "Kapsamlı fiziksel kontrol, ateş ölçümü ve genel sağlık değerlendirmesi.",
-                DurationMinutes = 30,
-                Price = 600.00m,
-                IsActive = true
-            },
-            new ClinicServiceItem
-            {
-                Name = "Aşı Uygulaması",
-                Description = "Kuduz, karma, lösemi ve parazit koruyucu aşı uygulamaları.",
-                DurationMinutes = 20,
-                Price = 450.00m,
-                IsActive = true
-            },
-            new ClinicServiceItem
-            {
-                Name = "Diş Temizliği",
-                Description = "Ultrasonik diş taşı temizliği ve ağız sağlığı bakımı.",
-                DurationMinutes = 45,
-                Price = 1200.00m,
-                IsActive = true
-            },
-            new ClinicServiceItem
-            {
-                Name = "Kısırlaştırma Operasyonu",
-                Description = "Steril ameliyathane ortamında güvenli kısırlaştırma operasyonu ve ameliyat sonrası takip.",
-                DurationMinutes = 90,
-                Price = 3500.00m,
-                IsActive = true
-            },
-            new ClinicServiceItem
-            {
-                Name = "Dermatolojik Muayene",
-                Description = "Deri, tüy dökülmesi ve alerji kaynaklı rahatsızlıkların tanı ve tedavisi.",
-                DurationMinutes = 30,
-                Price = 750.00m,
-                IsActive = true
-            },
-            new ClinicServiceItem
-            {
-                Name = "Tıraş ve Bakım",
-                Description = "Hijyenik tüy kesimi, tırnak kesimi ve kulak bakımı.",
-                DurationMinutes = 60,
-                Price = 800.00m,
-                IsActive = true
-            },
-            new ClinicServiceItem
-            {
-                Name = "Papağan Sağlık Kontrolü ve Tüy Analizi",
-                Description = "Papağan ve kanatlılar için solunum, kursak, tüy sağlığı ve beslenme kontrolü.",
-                DurationMinutes = 30,
-                Price = 700.00m,
-                IsActive = true
-            },
-            new ClinicServiceItem
-            {
-                Name = "Papağan Gaga ve Tırnak Bakımı",
-                Description = "Papağanlarda aşırı uzayan gaga ve tırnakların stressiz ve güvenli şekilde düzeltilmesi.",
-                DurationMinutes = 20,
-                Price = 400.00m,
-                IsActive = true
+                if (speciesByName.TryGetValue(spName, out var sp) && service.TargetSpecies.All(x => x.Id != sp.Id))
+                {
+                    service.TargetSpecies.Add(sp);
+                }
             }
-        );
+        }
 
         await db.SaveChangesAsync();
     }
@@ -352,13 +417,14 @@ public static class DbInitializer
         var vetGokhan = await db.VeterinarianProfiles.Include(v => v.User).FirstAsync(v => v.User.Email == "vet.gokhan@ikizvet.com");
 
         var services = await db.ClinicServices.ToDictionaryAsync(s => s.Name);
+        var speciesMap = await db.Species.ToDictionaryAsync(s => s.Name);
         var today = ClinicTimeHelper.Today;
 
         var bonbon = new Pet
         {
             OwnerId = memberKayra.Id,
             Name = "Bonbon",
-            Species = "Kedi",
+            SpeciesId = speciesMap["Kedi"].Id,
             Breed = "British Shorthair",
             BirthDate = today.AddYears(-2).AddMonths(-3),
             WeightKg = 4.20m,
@@ -369,7 +435,7 @@ public static class DbInitializer
         {
             OwnerId = memberKayra.Id,
             Name = "Boz",
-            Species = "Köpek",
+            SpeciesId = speciesMap["Köpek"].Id,
             Breed = "Golden Retriever",
             BirthDate = today.AddYears(-3).AddMonths(-6),
             WeightKg = 28.50m,
@@ -380,7 +446,7 @@ public static class DbInitializer
         {
             OwnerId = memberLevent.Id,
             Name = "Paşa",
-            Species = "Papağan",
+            SpeciesId = speciesMap["Papağan"].Id,
             Breed = "Afrika Gri (Jako) Papağanı",
             BirthDate = today.AddYears(-4),
             WeightKg = 0.45m,
@@ -391,7 +457,7 @@ public static class DbInitializer
         {
             OwnerId = memberLevent.Id,
             Name = "Mango",
-            Species = "Papağan",
+            SpeciesId = speciesMap["Papağan"].Id,
             Breed = "Conure Papağanı",
             BirthDate = today.AddYears(-2),
             WeightKg = 0.10m,

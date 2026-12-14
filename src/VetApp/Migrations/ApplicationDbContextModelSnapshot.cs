@@ -22,6 +22,21 @@ namespace VetApp.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("ClinicServiceItemSpecies", b =>
+                {
+                    b.Property<int>("ServicesId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("TargetSpeciesId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("ServicesId", "TargetSpeciesId");
+
+                    b.HasIndex("TargetSpeciesId");
+
+                    b.ToTable("ServiceSpecies", (string)null);
+                });
+
             modelBuilder.Entity("ClinicServiceItemVeterinarianProfile", b =>
                 {
                     b.Property<int>("ServicesId")
@@ -512,10 +527,8 @@ namespace VetApp.Migrations
                         .HasMaxLength(300)
                         .HasColumnType("character varying(300)");
 
-                    b.Property<string>("Species")
-                        .IsRequired()
-                        .HasMaxLength(60)
-                        .HasColumnType("character varying(60)");
+                    b.Property<int>("SpeciesId")
+                        .HasColumnType("integer");
 
                     b.Property<decimal>("WeightKg")
                         .HasPrecision(5, 2)
@@ -524,6 +537,8 @@ namespace VetApp.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("OwnerId");
+
+                    b.HasIndex("SpeciesId");
 
                     b.ToTable("Pets");
                 });
@@ -547,6 +562,27 @@ namespace VetApp.Migrations
                         .IsUnique();
 
                     b.ToTable("Specialties");
+                });
+
+            modelBuilder.Entity("VetApp.Entities.Species", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.ToTable("Species");
                 });
 
             modelBuilder.Entity("VetApp.Entities.VaccinationRecord", b =>
@@ -643,6 +679,21 @@ namespace VetApp.Migrations
                         .IsUnique();
 
                     b.ToTable("VeterinarianProfiles");
+                });
+
+            modelBuilder.Entity("ClinicServiceItemSpecies", b =>
+                {
+                    b.HasOne("VetApp.Entities.ClinicServiceItem", null)
+                        .WithMany()
+                        .HasForeignKey("ServicesId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("VetApp.Entities.Species", null)
+                        .WithMany()
+                        .HasForeignKey("TargetSpeciesId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("ClinicServiceItemVeterinarianProfile", b =>
@@ -791,7 +842,15 @@ namespace VetApp.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("VetApp.Entities.Species", "Species")
+                        .WithMany("Pets")
+                        .HasForeignKey("SpeciesId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.Navigation("Owner");
+
+                    b.Navigation("Species");
                 });
 
             modelBuilder.Entity("VetApp.Entities.VaccinationRecord", b =>
@@ -860,6 +919,11 @@ namespace VetApp.Migrations
                     b.Navigation("Appointments");
 
                     b.Navigation("VaccinationRecords");
+                });
+
+            modelBuilder.Entity("VetApp.Entities.Species", b =>
+                {
+                    b.Navigation("Pets");
                 });
 
             modelBuilder.Entity("VetApp.Entities.VeterinarianProfile", b =>

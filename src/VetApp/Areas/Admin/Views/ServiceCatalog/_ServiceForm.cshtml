@@ -28,3 +28,23 @@
         <span asp-validation-for="Price" class="text-danger small"></span>
     </div>
 </div>
+
+<div class="mb-4">
+    <label class="form-label fw-semibold d-block mb-1">Hedef Hayvan Türleri (İsteğe Bağlı)</label>
+    <p class="text-muted small mb-2">
+        Hiçbir tür işaretlenmezse bu hizmet <strong>tüm hayvan türleri</strong> için geçerli olur. Belirli türler seçilirse yalnızca o türdeki evcil hayvanlar bu hizmeti alabilir.
+    </p>
+    <div class="row g-2">
+        @foreach (var species in Model.AllSpecies)
+        {
+            var isChecked = Model.SelectedSpeciesIds.Contains(species.Id);
+            <div class="col-6 col-sm-4 col-md-3">
+                <label class="d-flex align-items-center gap-2 p-2 border rounded-3 small w-100" style="cursor: pointer;">
+                    <input type="checkbox" class="form-check-input mt-0"
+                           name="SelectedSpeciesIds" value="@species.Id" checked="@isChecked" />
+                    <span>@species.Name</span>
+                </label>
+            </div>
+        }
+    </div>
+</div>

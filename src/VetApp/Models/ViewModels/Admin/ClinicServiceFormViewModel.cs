@@ -2,6 +2,8 @@ using System.ComponentModel.DataAnnotations;
 
 namespace VetApp.Models.ViewModels.Admin;
 
+public record SpeciesCheckItem(int Id, string Name);
+
 public class ClinicServiceFormViewModel
 {
     public int Id { get; set; }
@@ -24,4 +26,9 @@ public class ClinicServiceFormViewModel
     [Range(typeof(decimal), "1", "1000000", ErrorMessage = "Ücret 1 TL ile 1.000.000 TL arasında olmalıdır.")]
     [Display(Name = "Ücret (₺)")]
     public decimal Price { get; set; }
+
+    [Display(Name = "Hedef Hayvan Türleri")]
+    public List<int> SelectedSpeciesIds { get; set; } = [];
+
+    public List<SpeciesCheckItem> AllSpecies { get; set; } = [];
 }

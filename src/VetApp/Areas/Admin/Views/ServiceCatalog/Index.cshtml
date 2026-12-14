@@ -51,6 +51,19 @@
                                 {
                                     <small class="text-muted d-block" style="max-width: 380px;">@item.Description</small>
                                 }
+                                <div class="d-flex flex-wrap gap-1 mt-1">
+                                    @if (item.TargetSpeciesNames.Count == 0)
+                                    {
+                                        <span class="badge bg-light text-muted border fw-normal">Tüm Türler</span>
+                                    }
+                                    else
+                                    {
+                                        @foreach (var spName in item.TargetSpeciesNames)
+                                        {
+                                            <span class="vet-specialty-pill">@spName</span>
+                                        }
+                                    }
+                                </div>
                             </td>
                             <td>
                                 <span class="vet-duration-badge">

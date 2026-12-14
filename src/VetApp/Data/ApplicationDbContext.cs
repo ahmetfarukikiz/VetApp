@@ -14,6 +14,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<Clinic> Clinics => Set<Clinic>();
     public DbSet<ClinicWorkingHour> ClinicWorkingHours => Set<ClinicWorkingHour>();
     public DbSet<Specialty> Specialties => Set<Specialty>();
+    public DbSet<Species> Species => Set<Species>();
     public DbSet<ClinicServiceItem> ClinicServices => Set<ClinicServiceItem>();
     public DbSet<VeterinarianProfile> VeterinarianProfiles => Set<VeterinarianProfile>();
     public DbSet<VeterinarianAvailability> VeterinarianAvailabilities => Set<VeterinarianAvailability>();
@@ -51,6 +52,18 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
             entity.HasIndex(s => s.Name).IsUnique();
         });
 
+        builder.Entity<Species>(entity =>
+        {
+            entity.HasIndex(s => s.Name).IsUnique();
+        });
+
+        builder.Entity<ClinicServiceItem>(entity =>
+        {
+            entity.HasMany(s => s.TargetSpecies)
+                .WithMany(sp => sp.Services)
+                .UsingEntity(j => j.ToTable("ServiceSpecies"));
+        });
+
         builder.Entity<VeterinarianProfile>(entity =>
         {
             entity.HasIndex(v => v.UserId).IsUnique();
@@ -84,6 +97,11 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
             entity.HasOne(p => p.Owner)
                 .WithMany(u => u.Pets)
                 .HasForeignKey(p => p.OwnerId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne(p => p.Species)
+                .WithMany(s => s.Pets)
+                .HasForeignKey(p => p.SpeciesId)
                 .OnDelete(DeleteBehavior.Restrict);
         });
 

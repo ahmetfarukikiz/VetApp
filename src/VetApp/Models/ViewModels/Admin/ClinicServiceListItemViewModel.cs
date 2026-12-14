@@ -8,4 +8,5 @@ public record ClinicServiceListItemViewModel(
     decimal Price,
     bool IsActive,
     int AppointmentCount,
-    int VeterinarianCount);
+    int VeterinarianCount,
+    List<string> TargetSpeciesNames);

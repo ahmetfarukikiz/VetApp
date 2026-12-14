@@ -15,9 +15,8 @@ public class Pet
     [MaxLength(100)]
     public string Name { get; set; } = string.Empty;
 
-    [Required]
-    [MaxLength(60)]
-    public string Species { get; set; } = string.Empty;
+    public int SpeciesId { get; set; }
+    public Species Species { get; set; } = null!;
 
     [Required]
     [MaxLength(80)]
