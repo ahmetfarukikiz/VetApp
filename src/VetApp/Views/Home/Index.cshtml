@@ -50,9 +50,9 @@
                 }
                 else if (User.IsInRole(Roles.Member))
                 {
-                    <button type="button" class="btn btn-vet-accent btn-lg px-4" data-sidebar-open>
-                        <i class="bi bi-calendar-plus-fill me-2"></i>Randevu &amp; Hesap Panelim
-                    </button>
+                    <a class="btn btn-vet-accent btn-lg px-4" asp-controller="Appointments" asp-action="Create">
+                        <i class="bi bi-calendar-plus-fill me-2"></i>Yeni Randevu Al
+                    </a>
                 }
                 else if (User.IsInRole(Roles.Admin))
                 {

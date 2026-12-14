@@ -23,10 +23,12 @@
 
     var currentArea = ViewContext.RouteData.Values["area"]?.ToString() ?? "";
     var currentController = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+    var currentAction = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
 
-    string SidebarActive(string area, string controller) =>
+    string SidebarActive(string area, string controller, string? action = null) =>
         string.Equals(currentArea, area, StringComparison.OrdinalIgnoreCase) &&
-        string.Equals(currentController, controller, StringComparison.OrdinalIgnoreCase)
+        string.Equals(currentController, controller, StringComparison.OrdinalIgnoreCase) &&
+        (action is null || string.Equals(currentAction, action, StringComparison.OrdinalIgnoreCase))
             ? "active"
             : "";
 }
@@ -191,13 +193,13 @@
                                asp-area="" asp-controller="Pets" asp-action="Index">
                                 <span><i class="bi bi-heart me-2"></i>Hayvanlarım</span>
                             </a>
-                            <a class="vet-panel-link disabled-soon" href="#" aria-disabled="true">
+                            <a class="vet-panel-link @(string.Equals(currentArea, "", StringComparison.OrdinalIgnoreCase) && string.Equals(currentController, "Appointments", StringComparison.OrdinalIgnoreCase) && !string.Equals(currentAction, "Create", StringComparison.OrdinalIgnoreCase) ? "active" : "")"
+                               asp-area="" asp-controller="Appointments" asp-action="Index">
                                 <span><i class="bi bi-calendar2-check me-2"></i>Randevularım</span>
-                                <span class="badge bg-secondary-subtle text-secondary rounded-pill">Modül 9</span>
                             </a>
-                            <a class="vet-panel-link disabled-soon" href="#" aria-disabled="true">
+                            <a class="vet-panel-link @SidebarActive("", "Appointments", "Create")"
+                               asp-area="" asp-controller="Appointments" asp-action="Create">
                                 <span><i class="bi bi-calendar-plus me-2"></i>Yeni Randevu Al</span>
-                                <span class="badge bg-secondary-subtle text-secondary rounded-pill">Modül 9</span>
                             </a>
 
                             <p class="vet-sidebar-heading mt-3">Hesap &amp; Entegrasyon</p>

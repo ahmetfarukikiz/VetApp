@@ -169,7 +169,18 @@ else
                                 <i class="bi bi-info-circle me-1"></i>Detaylar
                             </a>
                             <a asp-controller="Account" asp-action="Login"
-                               asp-route-returnUrl="@Url.Action("Details", "Vets", new { id = vet.ProfileId })"
+                               asp-route-returnUrl="@Url.Action("Create", "Appointments", new { vetId = vet.ProfileId })"
+                               class="btn btn-vet-accent btn-sm flex-fill">
+                                <i class="bi bi-calendar-check me-1"></i>Randevu Al
+                            </a>
+                        }
+                        else if (User.IsInRole(Roles.Member))
+                        {
+                            <a asp-controller="Vets" asp-action="Details" asp-route-id="@vet.ProfileId"
+                               class="btn btn-vet-outline btn-sm flex-fill">
+                                <i class="bi bi-info-circle me-1"></i>Detaylar
+                            </a>
+                            <a asp-controller="Appointments" asp-action="Create" asp-route-vetId="@vet.ProfileId"
                                class="btn btn-vet-accent btn-sm flex-fill">
                                 <i class="bi bi-calendar-check me-1"></i>Randevu Al
                             </a>

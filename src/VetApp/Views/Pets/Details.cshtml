@@ -14,6 +14,9 @@
         <a asp-action="Index" class="btn btn-vet-outline btn-sm px-3 py-2">
             <i class="bi bi-arrow-left me-1"></i>Hayvanlarıma Dön
         </a>
+        <a asp-controller="Appointments" asp-action="Create" asp-route-petId="@Model.Id" class="btn btn-vet-accent btn-sm px-3 py-2">
+            <i class="bi bi-calendar-plus me-1"></i>Randevu Al
+        </a>
         <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-vet-primary btn-sm px-3 py-2">
             <i class="bi bi-pencil me-1"></i>Bilgileri Düzenle
         </a>

@@ -1,0 +1,465 @@
+using Microsoft.EntityFrameworkCore;
+using VetApp.Data;
+using VetApp.Entities;
+using VetApp.Enums;
+using VetApp.Helpers;
+using VetApp.Models.ViewModels.Appointments;
+
+namespace VetApp.Services;
+
+public class AppointmentService
+{
+    private const int SlotStepMinutes = 15;
+    private const int MaxBookingDaysAhead = 180;
+
+    private readonly ApplicationDbContext _db;
+
+    public AppointmentService(ApplicationDbContext db)
+    {
+        _db = db;
+    }
+
+    public async Task<CreateAppointmentViewModel> BuildCreateFormAsync(
+        string ownerId,
+        int? preselectedVetId = null,
+        int? preselectedServiceId = null,
+        int? preselectedPetId = null)
+    {
+        var model = new CreateAppointmentViewModel
+        {
+            VeterinarianProfileId = preselectedVetId,
+            ServiceId = preselectedServiceId,
+            PetId = preselectedPetId
+        };
+
+        await PopulateBookingOptionsAsync(ownerId, model);
+
+        if (model.PetId is null && model.Pets.Count == 1)
+        {
+            model.PetId = model.Pets[0].Id;
+        }
+
+        // Ön seçili değerler artık aktif/erişilebilir değilse temizle.
+        if (model.PetId.HasValue && model.Pets.All(p => p.Id != model.PetId.Value))
+            model.PetId = null;
+
+        if (model.ServiceId.HasValue && model.Services.All(s => s.Id != model.ServiceId.Value))
+            model.ServiceId = null;
+
+        if (model.VeterinarianProfileId.HasValue && model.Veterinarians.All(v => v.ProfileId != model.VeterinarianProfileId.Value))
+            model.VeterinarianProfileId = null;
+
+        return model;
+    }
+
+    public async Task PopulateBookingOptionsAsync(string ownerId, CreateAppointmentViewModel model)
+    {
+        model.Pets = await _db.Pets
+            .AsNoTracking()
+            .Where(p => p.OwnerId == ownerId && p.IsActive)
+            .OrderBy(p => p.Name)
+            .ThenBy(p => p.Id)
+            .Select(p => new BookingPetOption(p.Id, p.Name, p.Species, p.Breed))
+            .ToListAsync();
+
+        model.Services = await _db.ClinicServices
+            .AsNoTracking()
+            .Where(s => s.IsActive)
+            .OrderBy(s => s.Name)
+            .ThenBy(s => s.Id)
+            .Select(s => new BookingServiceOption(s.Id, s.Name, s.DurationMinutes, s.Price))
+            .ToListAsync();
+
+        var vetRows = await _db.VeterinarianProfiles
+            .AsNoTracking()
+            .Where(v => v.User.IsActive)
+            .OrderBy(v => v.User.FullName)
+            .ThenBy(v => v.Id)
+            .Select(v => new
+            {
+                v.Id,
+                v.User.FullName,
+                ServiceIds = v.Services
+                    .Where(s => s.IsActive)
+                    .Select(s => s.Id)
+                    .ToList(),
+                Availabilities = v.Availabilities
+                    .Where(a => a.IsAvailable)
+                    .Select(a => new { a.DayOfWeek, a.StartTime, a.EndTime })
+                    .ToList()
+            })
+            .ToListAsync();
+
+        model.Veterinarians = vetRows
+            .Select(v => new BookingVetOption(
+                v.Id,
+                v.FullName,
+                v.ServiceIds,
+                v.Availabilities
+                    .OrderBy(a => TurkishDayHelper.GetMondayFirstOrder(a.DayOfWeek))
+                    .Select(a => new BookingVetDaySummary(
+                        a.DayOfWeek,
+                        TurkishDayHelper.GetShortDayName(a.DayOfWeek),
+                        a.StartTime,
+                        a.EndTime))
+                    .ToList()))
+            .ToList();
+    }
+
+    public async Task<ServiceResult<List<VetAvailableSlotsResult>>> GetAvailableSlotsAsync(
+        int serviceId,
+        DateOnly date,
+        int? vetProfileId = null)
+    {
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        if (date < today)
+            return ServiceResult<List<VetAvailableSlotsResult>>.Fail("Geçmiş bir tarih için uygun saat sorgulanamaz.");
+
+        if (date > today.AddDays(MaxBookingDaysAhead))
+            return ServiceResult<List<VetAvailableSlotsResult>>.Fail($"En fazla {MaxBookingDaysAhead} gün sonrası için randevu sorgulanabilir.");
+
+        var service = await _db.ClinicServices
+            .AsNoTracking()
+            .Where(s => s.Id == serviceId && s.IsActive)
+            .OrderBy(s => s.Id)
+            .FirstOrDefaultAsync();
+
+        if (service is null)
+            return ServiceResult<List<VetAvailableSlotsResult>>.Fail("Seçilen hizmet bulunamadı veya aktif değil.");
+
+        var clinicHour = await _db.ClinicWorkingHours
+            .AsNoTracking()
+            .Where(h => h.DayOfWeek == date.DayOfWeek)
+            .OrderBy(h => h.Id)
+            .FirstOrDefaultAsync();
+
+        if (clinicHour is null || !clinicHour.IsOpen)
+            return ServiceResult<List<VetAvailableSlotsResult>>.Ok([]);
+
+        var vetQuery = _db.VeterinarianProfiles
+            .AsNoTracking()
+            .Where(v => v.User.IsActive && v.Services.Any(s => s.Id == serviceId));
+
+        if (vetProfileId.HasValue)
+        {
+            vetQuery = vetQuery.Where(v => v.Id == vetProfileId.Value);
+        }
+
+        var vets = await vetQuery
+            .OrderBy(v => v.User.FullName)
+            .ThenBy(v => v.Id)
+            .Select(v => new
+            {
+                v.Id,
+                v.User.FullName,
+                Availability = v.Availabilities
+                    .Where(a => a.DayOfWeek == date.DayOfWeek && a.IsAvailable)
+                    .OrderBy(a => a.Id)
+                    .Select(a => new { a.StartTime, a.EndTime })
+                    .FirstOrDefault()
+            })
+            .ToListAsync();
+
+        var vetIds = vets.Where(v => v.Availability is not null).Select(v => v.Id).ToList();
+        if (vetIds.Count == 0)
+            return ServiceResult<List<VetAvailableSlotsResult>>.Ok([]);
+
+        var existingAppointments = await _db.Appointments
+            .AsNoTracking()
+            .Where(a =>
+                vetIds.Contains(a.VeterinarianProfileId) &&
+                a.AppointmentDate == date &&
+                (a.Status == AppointmentStatus.Pending || a.Status == AppointmentStatus.Approved))
+            .Select(a => new { a.VeterinarianProfileId, a.StartTime, a.EndTime })
+            .ToListAsync();
+
+        var duration = TimeSpan.FromMinutes(service.DurationMinutes);
+        var nowTime = TimeOnly.FromDateTime(DateTime.Now);
+        var results = new List<VetAvailableSlotsResult>();
+
+        foreach (var vet in vets)
+        {
+            if (vet.Availability is null)
+                continue;
+
+            var effectiveStart = clinicHour.OpenTime > vet.Availability.StartTime
+                ? clinicHour.OpenTime
+                : vet.Availability.StartTime;
+
+            var effectiveEnd = clinicHour.CloseTime < vet.Availability.EndTime
+                ? clinicHour.CloseTime
+                : vet.Availability.EndTime;
+
+            if (effectiveStart >= effectiveEnd)
+                continue;
+
+            var vetBookedSlots = existingAppointments
+                .Where(a => a.VeterinarianProfileId == vet.Id)
+                .ToList();
+
+            var freeSlots = new List<AvailableTimeSlot>();
+            var cursor = effectiveStart.ToTimeSpan();
+            var limit = effectiveEnd.ToTimeSpan();
+
+            while (cursor + duration <= limit)
+            {
+                var candidateStart = TimeOnly.FromTimeSpan(cursor);
+                var candidateEnd = TimeOnly.FromTimeSpan(cursor + duration);
+
+                var isPastToday = date == today && candidateStart <= nowTime;
+                var hasOverlap = vetBookedSlots.Any(b =>
+                    candidateStart < b.EndTime && candidateEnd > b.StartTime);
+
+                if (!isPastToday && !hasOverlap)
+                {
+                    freeSlots.Add(new AvailableTimeSlot(candidateStart, candidateEnd));
+                }
+
+                cursor += TimeSpan.FromMinutes(SlotStepMinutes);
+            }
+
+            if (freeSlots.Count > 0)
+            {
+                results.Add(new VetAvailableSlotsResult(vet.Id, vet.FullName, freeSlots));
+            }
+        }
+
+        return ServiceResult<List<VetAvailableSlotsResult>>.Ok(results);
+    }
+
+    public async Task<ServiceResult<int>> CreateAppointmentAsync(
+        string ownerId,
+        int petId,
+        int serviceId,
+        int vetProfileId,
+        DateOnly appointmentDate,
+        TimeOnly startTime,
+        string? ownerNotes)
+    {
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        var nowTime = TimeOnly.FromDateTime(DateTime.Now);
+
+        if (appointmentDate < today)
+            return ServiceResult<int>.Fail("Geçmiş bir tarihe randevu oluşturulamaz.");
+
+        if (appointmentDate > today.AddDays(MaxBookingDaysAhead))
+            return ServiceResult<int>.Fail($"En fazla {MaxBookingDaysAhead} gün sonrası için randevu alabilirsiniz.");
+
+        if (appointmentDate == today && startTime <= nowTime)
+            return ServiceResult<int>.Fail("Bugün için seçtiğiniz saat geçmiş; lütfen ilerleyen bir saat seçiniz.");
+
+        var pet = await _db.Pets
+            .AsNoTracking()
+            .Where(p => p.Id == petId && p.OwnerId == ownerId && p.IsActive)
+            .OrderBy(p => p.Id)
+            .FirstOrDefaultAsync();
+
+        if (pet is null)
+            return ServiceResult<int>.Fail("Seçilen evcil hayvan bulunamadı veya hesabınıza ait değil.");
+
+        var service = await _db.ClinicServices
+            .AsNoTracking()
+            .Where(s => s.Id == serviceId && s.IsActive)
+            .OrderBy(s => s.Id)
+            .FirstOrDefaultAsync();
+
+        if (service is null)
+            return ServiceResult<int>.Fail("Seçilen hizmet bulunamadı veya şu anda aktif değil.");
+
+        var endTimeSpan = startTime.ToTimeSpan() + TimeSpan.FromMinutes(service.DurationMinutes);
+        if (endTimeSpan >= TimeSpan.FromHours(24))
+            return ServiceResult<int>.Fail("Seçilen başlangıç saati ve hizmet süresi gün sonunu aşıyor.");
+
+        var endTime = TimeOnly.FromTimeSpan(endTimeSpan);
+
+        var vet = await _db.VeterinarianProfiles
+            .AsNoTracking()
+            .Where(v => v.Id == vetProfileId && v.User.IsActive)
+            .OrderBy(v => v.Id)
+            .Select(v => new
+            {
+                v.Id,
+                v.User.FullName,
+                OffersService = v.Services.Any(s => s.Id == serviceId),
+                Availability = v.Availabilities
+                    .Where(a => a.DayOfWeek == appointmentDate.DayOfWeek)
+                    .OrderBy(a => a.Id)
+                    .Select(a => new { a.IsAvailable, a.StartTime, a.EndTime })
+                    .FirstOrDefault()
+            })
+            .FirstOrDefaultAsync();
+
+        if (vet is null)
+            return ServiceResult<int>.Fail("Seçilen veteriner hekim bulunamadı veya şu anda aktif değil.");
+
+        if (!vet.OffersService)
+            return ServiceResult<int>.Fail($"{vet.FullName}, '{service.Name}' hizmetini vermemektedir. Lütfen bu hizmeti sunan bir hekim seçiniz.");
+
+        var dayName = TurkishDayHelper.GetDayName(appointmentDate.DayOfWeek);
+
+        var clinicHour = await _db.ClinicWorkingHours
+            .AsNoTracking()
+            .Where(h => h.DayOfWeek == appointmentDate.DayOfWeek)
+            .OrderBy(h => h.Id)
+            .FirstOrDefaultAsync();
+
+        if (clinicHour is null || !clinicHour.IsOpen)
+            return ServiceResult<int>.Fail($"Kliniğimiz {dayName} günleri kapalıdır.");
+
+        if (startTime < clinicHour.OpenTime || endTime > clinicHour.CloseTime)
+            return ServiceResult<int>.Fail(
+                $"Seçtiğiniz {startTime:HH\\:mm}–{endTime:HH\\:mm} aralığı ({service.DurationMinutes} dk) kliniğin {dayName} çalışma saatleri ({clinicHour.OpenTime:HH\\:mm}–{clinicHour.CloseTime:HH\\:mm}) dışındadır.");
+
+        if (vet.Availability is null || !vet.Availability.IsAvailable)
+            return ServiceResult<int>.Fail($"{vet.FullName} {dayName} günleri müsait değildir.");
+
+        if (startTime < vet.Availability.StartTime || endTime > vet.Availability.EndTime)
+            return ServiceResult<int>.Fail(
+                $"Seçtiğiniz {startTime:HH\\:mm}–{endTime:HH\\:mm} aralığı ({service.DurationMinutes} dk), {vet.FullName} hekiminin {dayName} müsaitlik saatleri ({vet.Availability.StartTime:HH\\:mm}–{vet.Availability.EndTime:HH\\:mm}) dışındadır.");
+
+        var vetConflict = await _db.Appointments
+            .AsNoTracking()
+            .Where(a =>
+                a.VeterinarianProfileId == vetProfileId &&
+                a.AppointmentDate == appointmentDate &&
+                (a.Status == AppointmentStatus.Pending || a.Status == AppointmentStatus.Approved) &&
+                a.StartTime < endTime &&
+                a.EndTime > startTime)
+            .OrderBy(a => a.StartTime)
+            .Select(a => new { a.StartTime, a.EndTime })
+            .FirstOrDefaultAsync();
+
+        if (vetConflict is not null)
+            return ServiceResult<int>.Fail(
+                $"{vet.FullName}, {appointmentDate:dd.MM.yyyy} tarihinde {vetConflict.StartTime:HH\\:mm}–{vetConflict.EndTime:HH\\:mm} arasında başka bir randevu nedeniyle müsait değil. Lütfen farklı bir saat seçiniz.");
+
+        var petConflict = await _db.Appointments
+            .AsNoTracking()
+            .Where(a =>
+                a.PetId == petId &&
+                a.AppointmentDate == appointmentDate &&
+                (a.Status == AppointmentStatus.Pending || a.Status == AppointmentStatus.Approved) &&
+                a.StartTime < endTime &&
+                a.EndTime > startTime)
+            .OrderBy(a => a.StartTime)
+            .Select(a => new { a.StartTime, a.EndTime })
+            .FirstOrDefaultAsync();
+
+        if (petConflict is not null)
+            return ServiceResult<int>.Fail(
+                $"'{pet.Name}' için {appointmentDate:dd.MM.yyyy} tarihinde {petConflict.StartTime:HH\\:mm}–{petConflict.EndTime:HH\\:mm} aralığında zaten aktif bir randevu bulunmaktadır.");
+
+        var appointment = new Appointment
+        {
+            PetId = pet.Id,
+            OwnerId = ownerId,
+            VeterinarianProfileId = vet.Id,
+            ServiceId = service.Id,
+            AppointmentDate = appointmentDate,
+            StartTime = startTime,
+            EndTime = endTime,
+            DurationMinutesAtBooking = service.DurationMinutes,
+            PriceAtBooking = service.Price,
+            Status = AppointmentStatus.Pending,
+            OwnerNotes = string.IsNullOrWhiteSpace(ownerNotes) ? null : ownerNotes.Trim(),
+            CreatedAtUtc = DateTime.UtcNow
+        };
+
+        _db.Appointments.Add(appointment);
+        await _db.SaveChangesAsync();
+
+        return ServiceResult<int>.Ok(appointment.Id);
+    }
+
+    public async Task<MemberAppointmentsPageViewModel> GetMemberAppointmentsAsync(string ownerId)
+    {
+        var all = await _db.Appointments
+            .AsNoTracking()
+            .Where(a => a.OwnerId == ownerId)
+            .Select(a => new MemberAppointmentListItemViewModel(
+                a.Id,
+                a.PetId,
+                a.Pet.Name,
+                a.Pet.Species,
+                a.VeterinarianProfileId,
+                a.VeterinarianProfile.User.FullName,
+                a.Service.Name,
+                a.AppointmentDate,
+                a.StartTime,
+                a.EndTime,
+                a.DurationMinutesAtBooking,
+                a.PriceAtBooking,
+                a.Status,
+                a.OwnerNotes,
+                a.ExaminationNotes,
+                a.StatusReason,
+                a.CreatedAtUtc))
+            .ToListAsync();
+
+        var active = all
+            .Where(a => AppointmentStatusHelper.IsActive(a.Status))
+            .OrderBy(a => a.AppointmentDate)
+            .ThenBy(a => a.StartTime)
+            .ToList();
+
+        var past = all
+            .Where(a => !AppointmentStatusHelper.IsActive(a.Status))
+            .OrderByDescending(a => a.AppointmentDate)
+            .ThenByDescending(a => a.StartTime)
+            .ToList();
+
+        return new MemberAppointmentsPageViewModel(active, past);
+    }
+
+    public async Task<MemberAppointmentDetailsViewModel?> GetMemberAppointmentDetailsAsync(int appointmentId, string ownerId)
+    {
+        return await _db.Appointments
+            .AsNoTracking()
+            .Where(a => a.Id == appointmentId && a.OwnerId == ownerId)
+            .OrderBy(a => a.Id)
+            .Select(a => new MemberAppointmentDetailsViewModel(
+                a.Id,
+                a.PetId,
+                a.Pet.Name,
+                a.Pet.Species,
+                a.Pet.Breed,
+                a.VeterinarianProfileId,
+                a.VeterinarianProfile.User.FullName,
+                a.Service.Name,
+                a.AppointmentDate,
+                a.StartTime,
+                a.EndTime,
+                a.DurationMinutesAtBooking,
+                a.PriceAtBooking,
+                a.Status,
+                a.OwnerNotes,
+                a.ExaminationNotes,
+                a.StatusReason,
+                a.CreatedAtUtc,
+                a.UpdatedAtUtc))
+            .FirstOrDefaultAsync();
+    }
+
+    public async Task<ServiceResult> CancelByMemberAsync(int appointmentId, string ownerId, string? reason = null)
+    {
+        var appointment = await _db.Appointments
+            .Where(a => a.Id == appointmentId && a.OwnerId == ownerId)
+            .OrderBy(a => a.Id)
+            .FirstOrDefaultAsync();
+
+        if (appointment is null)
+            return ServiceResult.Fail("Randevu bulunamadı.");
+
+        if (!AppointmentStatusHelper.IsActive(appointment.Status))
+            return ServiceResult.Fail("Yalnızca onay bekleyen veya onaylanmış randevular iptal edilebilir.");
+
+        appointment.Status = AppointmentStatus.Cancelled;
+        appointment.StatusReason = string.IsNullOrWhiteSpace(reason)
+            ? "Randevu hayvan sahibi tarafından iptal edildi."
+            : reason.Trim();
+        appointment.UpdatedAtUtc = DateTime.UtcNow;
+
+        await _db.SaveChangesAsync();
+        return ServiceResult.Ok();
+    }
+}

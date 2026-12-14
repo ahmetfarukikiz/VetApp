@@ -1,0 +1,174 @@
+@using VetApp.Helpers
+@model VetApp.Models.ViewModels.Appointments.MemberAppointmentDetailsViewModel
+@{
+    ViewData["Title"] = $"Randevu #{Model.Id}";
+    var isActive = AppointmentStatusHelper.IsActive(Model.Status);
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <span class="vet-section-eyebrow mb-1">Randevu Detayı</span>
+        <h2 class="vet-section-title mb-0">@Model.ServiceName</h2>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a asp-action="Index" class="btn btn-vet-outline btn-sm px-3 py-2">
+            <i class="bi bi-arrow-left me-1"></i>Randevularıma Dön
+        </a>
+        @if (isActive)
+        {
+            <button type="button" class="btn btn-outline-danger btn-sm px-3 py-2"
+                    data-bs-toggle="modal" data-bs-target="#cancelCurrentAppointmentModal">
+                <i class="bi bi-x-circle me-1"></i>Randevuyu İptal Et
+            </button>
+        }
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="vet-card p-4 h-100">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pb-3 mb-3 border-bottom">
+                <span class="badge rounded-pill px-3 py-2 @AppointmentStatusHelper.GetBadgeCss(Model.Status)">
+                    @AppointmentStatusHelper.GetLabel(Model.Status)
+                </span>
+                <span class="vet-price-badge">@Model.Price.ToString("N0") ₺</span>
+            </div>
+
+            <div class="row g-3 mb-4">
+                <div class="col-sm-6">
+                    <div class="small text-muted">Randevu Tarihi</div>
+                    <div class="fw-semibold">
+                        @Model.AppointmentDate.ToString("dd.MM.yyyy") (@TurkishDayHelper.GetDayName(Model.AppointmentDate.DayOfWeek))
+                    </div>
+                </div>
+                <div class="col-sm-6">
+                    <div class="small text-muted">Saat &amp; Süre</div>
+                    <div class="fw-semibold">
+                        @Model.StartTime.ToString("HH:mm") – @Model.EndTime.ToString("HH:mm") (@Model.DurationMinutes dk)
+                    </div>
+                </div>
+                <div class="col-sm-6">
+                    <div class="small text-muted">Veteriner Hekim</div>
+                    <div class="fw-semibold">
+                        <a asp-controller="Vets" asp-action="Details" asp-route-id="@Model.VeterinarianProfileId" class="text-decoration-none">
+                            @Model.VeterinarianName
+                        </a>
+                    </div>
+                </div>
+                <div class="col-sm-6">
+                    <div class="small text-muted">Evcil Hayvan</div>
+                    <div class="fw-semibold">
+                        <a asp-controller="Pets" asp-action="Details" asp-route-id="@Model.PetId" class="text-decoration-none">
+                            @Model.PetName
+                        </a>
+                        <span class="text-muted fw-normal small">(@Model.PetSpecies · @Model.PetBreed)</span>
+                    </div>
+                </div>
+            </div>
+
+            @if (!string.IsNullOrWhiteSpace(Model.OwnerNotes))
+            {
+                <div class="p-3 rounded-3 bg-light mb-3">
+                    <div class="small fw-semibold text-muted mb-1">
+                        <i class="bi bi-chat-left-text me-1"></i>Hekime İlettiğiniz Not
+                    </div>
+                    <p class="small mb-0">@Model.OwnerNotes</p>
+                </div>
+            }
+
+            @if (!string.IsNullOrWhiteSpace(Model.StatusReason))
+            {
+                <div class="p-3 rounded-3 border @(Model.Status == AppointmentStatus.Rejected ? "border-danger-subtle bg-danger-subtle" : "bg-light") mb-3">
+                    <div class="small fw-semibold mb-1">
+                        <i class="bi bi-info-circle me-1"></i>Durum Açıklaması
+                    </div>
+                    <p class="small mb-0">@Model.StatusReason</p>
+                </div>
+            }
+
+            <div class="small text-muted pt-3 border-top d-flex flex-wrap justify-content-between gap-2">
+                <span>Oluşturulma: @Model.CreatedAtUtc.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</span>
+                @if (Model.UpdatedAtUtc.HasValue)
+                {
+                    <span>Son Güncelleme: @Model.UpdatedAtUtc.Value.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</span>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="vet-card p-4 h-100">
+            <h5 class="fw-bold mb-3" style="color: var(--vet-primary);">
+                <i class="bi bi-journal-medical me-2"></i>Veteriner Muayene Notu
+            </h5>
+
+            @if (Model.Status == AppointmentStatus.Completed)
+            {
+                if (!string.IsNullOrWhiteSpace(Model.ExaminationNotes))
+                {
+                    <div class="p-3 rounded-3 mb-3" style="background-color: var(--vet-success-soft); border: 1px solid rgba(43, 138, 110, 0.25);">
+                        <p class="mb-0 small" style="white-space: pre-line;">@Model.ExaminationNotes</p>
+                    </div>
+                    <small class="text-muted">
+                        <i class="bi bi-check-circle-fill text-success me-1"></i>
+                        Bu not muayene tamamlandığında @Model.VeterinarianName tarafından girilmiştir.
+                    </small>
+                }
+                else
+                {
+                    <p class="text-muted small mb-0">Bu tamamlanan randevu için ek muayene notu girilmemiş.</p>
+                }
+            }
+            else if (isActive)
+            {
+                <div class="p-4 text-center bg-light rounded-3 text-muted">
+                    <i class="bi bi-hourglass-split fs-2 d-block mb-2 opacity-50"></i>
+                    <div class="fw-semibold small mb-1">Muayene Henüz Gerçekleşmedi</div>
+                    <small>Randevunuz tamamlandığında veteriner hekiminizin muayene notu burada görüntülenecektir.</small>
+                </div>
+            }
+            else
+            {
+                <div class="p-4 text-center bg-light rounded-3 text-muted">
+                    <i class="bi bi-slash-circle fs-2 d-block mb-2 opacity-50"></i>
+                    <small>Bu randevu @AppointmentStatusHelper.GetLabel(Model.Status).ToLowerInvariant() durumunda olduğu için muayene notu bulunmamaktadır.</small>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@if (isActive)
+{
+    <div class="modal fade" id="cancelCurrentAppointmentModal" tabindex="-1" aria-labelledby="cancelCurrentAppointmentModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow rounded-4">
+                <div class="modal-header border-bottom-0 pb-0">
+                    <h5 class="modal-title fw-bold text-danger" id="cancelCurrentAppointmentModalLabel">
+                        <i class="bi bi-x-circle me-2"></i>Randevuyu İptal Et
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
+                </div>
+                <form asp-action="Cancel" asp-route-id="@Model.Id" method="post">
+                    <div class="modal-body">
+                        <p class="small mb-3">
+                            <strong>@Model.PetName</strong> için <strong>@Model.AppointmentDate.ToString("dd.MM.yyyy") @Model.StartTime.ToString("HH:mm")</strong>
+                            randevusunu iptal etmek istediğinize emin misiniz?
+                        </p>
+                        <div class="mb-2">
+                            <label for="detailCancelReason" class="form-label small fw-semibold">İptal Nedeni (İsteğe Bağlı)</label>
+                            <input type="text" id="detailCancelReason" name="reason" maxlength="500" class="form-control form-control-sm"
+                                   placeholder="Örn: Program değişikliği nedeniyle..." />
+                        </div>
+                    </div>
+                    <div class="modal-footer border-top-0 pt-0">
+                        <button type="button" class="btn btn-vet-outline btn-sm" data-bs-dismiss="modal">Vazgeç</button>
+                        <button type="submit" class="btn btn-danger btn-sm px-3 fw-semibold">
+                            <i class="bi bi-x-circle me-1"></i>Evet, İptal Et
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+}

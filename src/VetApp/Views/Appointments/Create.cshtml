@@ -1,0 +1,217 @@
+@using System.Text.Json
+@model VetApp.Models.ViewModels.Appointments.CreateAppointmentViewModel
+@{
+    ViewData["Title"] = "Yeni Randevu Al";
+    var minDate = DateOnly.FromDateTime(DateTime.Today).ToString("yyyy-MM-dd");
+    var maxDate = DateOnly.FromDateTime(DateTime.Today.AddDays(180)).ToString("yyyy-MM-dd");
+
+    var vetSchedulePayload = Model.Veterinarians.Select(v => new
+    {
+        id = v.ProfileId,
+        name = v.FullName,
+        serviceIds = v.ServiceIds,
+        days = v.WorkingDays.Select(d => new
+        {
+            shortName = d.ShortDayName,
+            range = $"{d.StartTime:HH\\:mm}-{d.EndTime:HH\\:mm}"
+        })
+    });
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-9">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+            <div>
+                <span class="vet-section-eyebrow mb-1">Üye Paneli</span>
+                <h2 class="vet-section-title mb-0">Yeni Randevu Al</h2>
+            </div>
+            <a asp-action="Index" class="btn btn-vet-outline btn-sm px-3 py-2">
+                <i class="bi bi-arrow-left me-1"></i>Randevularıma Dön
+            </a>
+        </div>
+
+        @if (Model.Pets.Count == 0)
+        {
+            <div class="vet-card p-5 text-center">
+                <div class="vet-icon-box accent mx-auto mb-3" style="width: 64px; height: 64px; font-size: 1.75rem;">
+                    <i class="bi bi-heart"></i>
+                </div>
+                <h4 class="fw-bold mb-2">Randevu almadan önce evcil hayvanınızı ekleyin</h4>
+                <p class="text-muted mb-4 mx-auto" style="max-width: 480px;">
+                    Randevular evcil hayvan kaydınızla eşleştirilir. Hemen ilk evcil dostunuzu ekleyip randevunuzu oluşturabilirsiniz.
+                </p>
+                <a asp-controller="Pets" asp-action="Create" class="btn btn-vet-primary px-4">
+                    <i class="bi bi-plus-circle me-2"></i>Evcil Hayvan Ekle
+                </a>
+            </div>
+        }
+        else
+        {
+            <div class="vet-card p-4">
+                <form asp-action="Create" method="post" novalidate>
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger rounded-3 small mb-4"></div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label asp-for="PetId" class="form-label fw-semibold"></label>
+                            <select asp-for="PetId" class="form-select">
+                                <option value="">Evcil hayvan seçiniz...</option>
+                                @foreach (var pet in Model.Pets)
+                                {
+                                    <option value="@pet.Id">@pet.Name (@pet.Species · @pet.Breed)</option>
+                                }
+                            </select>
+                            <span asp-validation-for="PetId" class="text-danger small"></span>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label asp-for="ServiceId" class="form-label fw-semibold"></label>
+                            <select asp-for="ServiceId" id="serviceSelect" class="form-select">
+                                <option value="">Hizmet seçiniz...</option>
+                                @foreach (var svc in Model.Services)
+                                {
+                                    <option value="@svc.Id" data-duration="@svc.DurationMinutes" data-price="@svc.Price.ToString("N0")">
+                                        @svc.Name (@svc.DurationMinutes dk · @svc.Price.ToString("N0") ₺)
+                                    </option>
+                                }
+                            </select>
+                            <span asp-validation-for="ServiceId" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label asp-for="VeterinarianProfileId" class="form-label fw-semibold"></label>
+                            <select asp-for="VeterinarianProfileId" id="vetSelect" class="form-select">
+                                <option value="">Veteriner hekim seçiniz...</option>
+                                @foreach (var vet in Model.Veterinarians)
+                                {
+                                    <option value="@vet.ProfileId">@vet.FullName</option>
+                                }
+                            </select>
+                            <span asp-validation-for="VeterinarianProfileId" class="text-danger small"></span>
+                            <div id="vetFilterHint" class="form-text small"></div>
+                        </div>
+
+                        <div class="col-md-3">
+                            <label asp-for="AppointmentDate" class="form-label fw-semibold"></label>
+                            <input asp-for="AppointmentDate" type="date" min="@minDate" max="@maxDate"
+                                   value="@Model.AppointmentDate.ToString("yyyy-MM-dd")" class="form-control" />
+                            <span asp-validation-for="AppointmentDate" class="text-danger small"></span>
+                        </div>
+
+                        <div class="col-md-3">
+                            <label asp-for="StartTime" class="form-label fw-semibold"></label>
+                            <input asp-for="StartTime" type="time"
+                                   value="@Model.StartTime.ToString("HH:mm")" class="form-control" />
+                            <span asp-validation-for="StartTime" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <!-- Seçili Hekimin Haftalık Müsaitlik Özeti -->
+                    <div id="vetScheduleBox" class="p-3 bg-light rounded-3 border mb-3 d-none">
+                        <div class="small fw-semibold mb-2" style="color: var(--vet-primary);">
+                            <i class="bi bi-clock me-1"></i><span id="vetScheduleTitle"></span> — Müsait Çalışma Saatleri
+                        </div>
+                        <div id="vetScheduleDays" class="d-flex flex-wrap gap-1"></div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label asp-for="OwnerNotes" class="form-label fw-semibold"></label>
+                        <textarea asp-for="OwnerNotes" rows="3" class="form-control"
+                                  placeholder="Varsa şikayet, belirti veya hekime iletmek istediğiniz kısa not..."></textarea>
+                        <span asp-validation-for="OwnerNotes" class="text-danger small"></span>
+                    </div>
+
+                    <div class="alert alert-light border small text-muted mb-4">
+                        <i class="bi bi-info-circle me-1" style="color: var(--vet-primary);"></i>
+                        Randevunuz <strong>Onay Bekliyor</strong> durumunda oluşturulur. Seçtiğiniz saat, hizmet süresi boyunca hem hekimin
+                        müsaitliği hem mevcut randevularla çakışmaya karşı otomatik doğrulanır.
+                    </div>
+
+                    <div class="d-flex justify-content-end gap-2 pt-3 border-top">
+                        <a asp-action="Index" class="btn btn-vet-outline">Vazgeç</a>
+                        <button type="submit" class="btn btn-vet-primary px-4">
+                            <i class="bi bi-calendar-check me-2"></i>Randevu Talebi Oluştur
+                        </button>
+                    </div>
+                </form>
+            </div>
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        (function () {
+            const vets = @Html.Raw(JsonSerializer.Serialize(vetSchedulePayload));
+            const serviceSelect = document.getElementById('serviceSelect');
+            const vetSelect = document.getElementById('vetSelect');
+            const vetFilterHint = document.getElementById('vetFilterHint');
+            const scheduleBox = document.getElementById('vetScheduleBox');
+            const scheduleTitle = document.getElementById('vetScheduleTitle');
+            const scheduleDays = document.getElementById('vetScheduleDays');
+
+            if (!serviceSelect || !vetSelect) return;
+
+            function filterVetsByService() {
+                const selectedServiceId = parseInt(serviceSelect.value, 10);
+                const currentVetId = parseInt(vetSelect.value, 10);
+
+                const matchingVets = isNaN(selectedServiceId)
+                    ? vets
+                    : vets.filter(v => v.serviceIds.includes(selectedServiceId));
+
+                vetSelect.innerHTML = '<option value="">Veteriner hekim seçiniz...</option>';
+
+                matchingVets.forEach(function (vet) {
+                    const opt = document.createElement('option');
+                    opt.value = vet.id;
+                    opt.textContent = vet.name;
+                    if (vet.id === currentVetId) {
+                        opt.selected = true;
+                    }
+                    vetSelect.appendChild(opt);
+                });
+
+                if (!isNaN(selectedServiceId)) {
+                    vetFilterHint.textContent = matchingVets.length > 0
+                        ? `Seçili hizmeti verebilen ${matchingVets.length} hekim listeleniyor.`
+                        : 'Bu hizmeti verebilen aktif hekim bulunamadı.';
+                } else {
+                    vetFilterHint.textContent = '';
+                }
+
+                renderVetSchedule();
+            }
+
+            function renderVetSchedule() {
+                const selectedVetId = parseInt(vetSelect.value, 10);
+                const vet = vets.find(v => v.id === selectedVetId);
+
+                if (!vet || vet.days.length === 0) {
+                    scheduleBox.classList.add('d-none');
+                    return;
+                }
+
+                scheduleTitle.textContent = vet.name;
+                scheduleDays.innerHTML = '';
+
+                vet.days.forEach(function (d) {
+                    const pill = document.createElement('span');
+                    pill.className = 'vet-day-pill';
+                    pill.textContent = `${d.shortName} ${d.range}`;
+                    scheduleDays.appendChild(pill);
+                });
+
+                scheduleBox.classList.remove('d-none');
+            }
+
+            serviceSelect.addEventListener('change', filterVetsByService);
+            vetSelect.addEventListener('change', renderVetSchedule);
+
+            filterVetsByService();
+        })();
+    </script>
+}

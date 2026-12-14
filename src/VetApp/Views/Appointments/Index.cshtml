@@ -1,0 +1,245 @@
+@using VetApp.Helpers
+@model VetApp.Models.ViewModels.Appointments.MemberAppointmentsPageViewModel
+@{
+    ViewData["Title"] = "Randevularım";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <span class="vet-section-eyebrow mb-1">Üye Paneli</span>
+        <h2 class="vet-section-title mb-0">Randevularım</h2>
+    </div>
+    <a asp-action="Create" class="btn btn-vet-primary px-4">
+        <i class="bi bi-calendar-plus me-2"></i>Yeni Randevu Al
+    </a>
+</div>
+
+<ul class="nav nav-pills gap-2 mb-4" id="appointmentsTab" role="tablist">
+    <li class="nav-item" role="presentation">
+        <button class="nav-link active fw-semibold px-4 rounded-pill" id="active-tab"
+                data-bs-toggle="pill" data-bs-target="#active-pane" type="button" role="tab"
+                aria-controls="active-pane" aria-selected="true">
+            <i class="bi bi-calendar-check me-1"></i>Aktif Randevular
+            <span class="badge rounded-pill bg-white text-primary ms-1">@Model.ActiveAppointments.Count</span>
+        </button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link fw-semibold px-4 rounded-pill" id="past-tab"
+                data-bs-toggle="pill" data-bs-target="#past-pane" type="button" role="tab"
+                aria-controls="past-pane" aria-selected="false">
+            <i class="bi bi-clock-history me-1"></i>Geçmiş Randevular
+            <span class="badge rounded-pill bg-secondary-subtle text-secondary ms-1">@Model.PastAppointments.Count</span>
+        </button>
+    </li>
+</ul>
+
+<div class="tab-content" id="appointmentsTabContent">
+    <!-- Aktif Randevular -->
+    <div class="tab-pane fade show active" id="active-pane" role="tabpanel" aria-labelledby="active-tab">
+        @if (Model.ActiveAppointments.Count == 0)
+        {
+            <div class="vet-card p-5 text-center">
+                <div class="vet-icon-box mx-auto mb-3" style="width: 60px; height: 60px; font-size: 1.6rem;">
+                    <i class="bi bi-calendar2-check"></i>
+                </div>
+                <h5 class="fw-bold mb-2">Aktif randevunuz bulunmuyor</h5>
+                <p class="text-muted small mb-4">
+                    Evcil dostunuz için uygun veteriner hekimi ve saati seçerek hemen randevu oluşturabilirsiniz.
+                </p>
+                <a asp-action="Create" class="btn btn-vet-primary px-4">
+                    <i class="bi bi-calendar-plus me-2"></i>Randevu Oluştur
+                </a>
+            </div>
+        }
+        else
+        {
+            <div class="row g-4">
+                @foreach (var item in Model.ActiveAppointments)
+                {
+                    <div class="col-lg-6">
+                        <div class="vet-card p-4 h-100 d-flex flex-column justify-content-between">
+                            <div>
+                                <div class="d-flex justify-content-between align-items-start gap-2 mb-3">
+                                    <div>
+                                        <span class="badge rounded-pill @AppointmentStatusHelper.GetBadgeCss(item.Status) mb-2">
+                                            @AppointmentStatusHelper.GetLabel(item.Status)
+                                        </span>
+                                        <h5 class="fw-bold mb-0">@item.ServiceName</h5>
+                                        <small class="text-muted">@item.VeterinarianName</small>
+                                    </div>
+                                    <span class="vet-price-badge flex-shrink-0">@item.Price.ToString("N0") ₺</span>
+                                </div>
+
+                                <div class="row g-2 mb-3">
+                                    <div class="col-6">
+                                        <div class="p-2 rounded-3 bg-light small">
+                                            <div class="text-muted" style="font-size: 0.74rem;">Tarih &amp; Saat</div>
+                                            <div class="fw-semibold">
+                                                @item.AppointmentDate.ToString("dd.MM.yyyy") · @item.StartTime.ToString("HH:mm")–@item.EndTime.ToString("HH:mm")
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-6">
+                                        <div class="p-2 rounded-3 bg-light small">
+                                            <div class="text-muted" style="font-size: 0.74rem;">Evcil Hayvan</div>
+                                            <div class="fw-semibold text-truncate">@item.PetName (@item.PetSpecies)</div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                @if (!string.IsNullOrWhiteSpace(item.OwnerNotes))
+                                {
+                                    <p class="small text-muted mb-3">
+                                        <i class="bi bi-chat-left-text me-1"></i>@item.OwnerNotes
+                                    </p>
+                                }
+                            </div>
+
+                            <div class="pt-3 border-top d-flex justify-content-between align-items-center gap-2">
+                                <a asp-action="Details" asp-route-id="@item.Id" class="btn btn-vet-outline btn-sm px-3">
+                                    <i class="bi bi-eye me-1"></i>Detay
+                                </a>
+                                <button type="button"
+                                        class="btn btn-outline-danger btn-sm px-3"
+                                        data-bs-toggle="modal"
+                                        data-bs-target="#cancelAppointmentModal"
+                                        data-appointment-id="@item.Id"
+                                        data-appointment-summary="@($"{item.PetName} — {item.ServiceName} ({item.AppointmentDate:dd.MM.yyyy} {item.StartTime:HH\\:mm})")">
+                                    <i class="bi bi-x-circle me-1"></i>İptal Et
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+
+    <!-- Geçmiş Randevular -->
+    <div class="tab-pane fade" id="past-pane" role="tabpanel" aria-labelledby="past-tab">
+        @if (Model.PastAppointments.Count == 0)
+        {
+            <div class="vet-card p-5 text-center text-muted">
+                <i class="bi bi-clock-history fs-1 d-block mb-2 opacity-50"></i>
+                Henüz tamamlanan, reddedilen veya iptal edilen bir randevunuz yok.
+            </div>
+        }
+        else
+        {
+            <div class="vet-card overflow-hidden">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr class="small text-muted">
+                                <th class="ps-4">Tarih / Saat</th>
+                                <th>Evcil Hayvan</th>
+                                <th>Hizmet &amp; Hekim</th>
+                                <th>Ücret</th>
+                                <th>Durum</th>
+                                <th>Not / Muayene Özeti</th>
+                                <th class="text-end pe-4">İşlem</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in Model.PastAppointments)
+                            {
+                                <tr>
+                                    <td class="ps-4 small">
+                                        <div class="fw-semibold">@item.AppointmentDate.ToString("dd.MM.yyyy")</div>
+                                        <div class="text-muted">@item.StartTime.ToString("HH:mm")–@item.EndTime.ToString("HH:mm")</div>
+                                    </td>
+                                    <td class="small">
+                                        <div class="fw-semibold">@item.PetName</div>
+                                        <div class="text-muted">@item.PetSpecies</div>
+                                    </td>
+                                    <td class="small">
+                                        <div class="fw-semibold">@item.ServiceName</div>
+                                        <div class="text-muted">@item.VeterinarianName</div>
+                                    </td>
+                                    <td class="small fw-semibold">@item.Price.ToString("N0") ₺</td>
+                                    <td>
+                                        <span class="badge rounded-pill @AppointmentStatusHelper.GetBadgeCss(item.Status)">
+                                            @AppointmentStatusHelper.GetLabel(item.Status)
+                                        </span>
+                                    </td>
+                                    <td class="small text-muted" style="max-width: 240px;">
+                                        @if (item.Status == AppointmentStatus.Completed && !string.IsNullOrWhiteSpace(item.ExaminationNotes))
+                                        {
+                                            <span class="d-inline-block text-truncate w-100" title="@item.ExaminationNotes">
+                                                <i class="bi bi-journal-medical text-success me-1"></i>@item.ExaminationNotes
+                                            </span>
+                                        }
+                                        else if (!string.IsNullOrWhiteSpace(item.StatusReason))
+                                        {
+                                            <span class="d-inline-block text-truncate w-100" title="@item.StatusReason">
+                                                @item.StatusReason
+                                            </span>
+                                        }
+                                        else
+                                        {
+                                            <span>—</span>
+                                        }
+                                    </td>
+                                    <td class="text-end pe-4">
+                                        <a asp-action="Details" asp-route-id="@item.Id" class="btn btn-vet-outline btn-sm">
+                                            Detay
+                                        </a>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+<!-- İptal Onay Modalı -->
+<div class="modal fade" id="cancelAppointmentModal" tabindex="-1" aria-labelledby="cancelAppointmentModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow rounded-4">
+            <div class="modal-header border-bottom-0 pb-0">
+                <h5 class="modal-title fw-bold text-danger" id="cancelAppointmentModalLabel">
+                    <i class="bi bi-x-circle me-2"></i>Randevuyu İptal Et
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
+            </div>
+            <form id="cancelAppointmentForm" asp-controller="Appointments" asp-action="Cancel" method="post">
+                <div class="modal-body">
+                    <p class="small mb-3">
+                        <strong id="cancelAppointmentSummary"></strong> randevusunu iptal etmek istediğinize emin misiniz?
+                    </p>
+                    <div class="mb-2">
+                        <label for="cancelReasonInput" class="form-label small fw-semibold">İptal Nedeni (İsteğe Bağlı)</label>
+                        <input type="text" id="cancelReasonInput" name="reason" maxlength="500" class="form-control form-control-sm"
+                               placeholder="Örn: Program değişikliği nedeniyle..." />
+                    </div>
+                </div>
+                <div class="modal-footer border-top-0 pt-0">
+                    <button type="button" class="btn btn-vet-outline btn-sm" data-bs-dismiss="modal">Vazgeç</button>
+                    <button type="submit" class="btn btn-danger btn-sm px-3 fw-semibold">
+                        <i class="bi bi-x-circle me-1"></i>Evet, İptal Et
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        const cancelModal = document.getElementById('cancelAppointmentModal');
+        if (cancelModal) {
+            cancelModal.addEventListener('show.bs.modal', function (event) {
+                const trigger = event.relatedTarget;
+                const appointmentId = trigger.getAttribute('data-appointment-id');
+                const summary = trigger.getAttribute('data-appointment-summary');
+
+                document.getElementById('cancelAppointmentSummary').textContent = summary;
+                document.getElementById('cancelAppointmentForm').action = '/Appointments/Cancel/' + appointmentId;
+                document.getElementById('cancelReasonInput').value = '';
+            });
+        }
+    </script>
+}
