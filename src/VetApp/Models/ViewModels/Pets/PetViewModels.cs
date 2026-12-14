@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Http;
+using VetApp.Helpers;
 
 namespace VetApp.Models.ViewModels.Pets;
 
@@ -60,7 +61,7 @@ public class PetFormViewModel
     [Required(ErrorMessage = "Doğum tarihi zorunludur.")]
     [DataType(DataType.Date)]
     [Display(Name = "Doğum Tarihi")]
-    public DateOnly BirthDate { get; set; } = DateOnly.FromDateTime(DateTime.Today.AddYears(-1));
+    public DateOnly BirthDate { get; set; } = ClinicTimeHelper.Today.AddYears(-1);
 
     [Required(ErrorMessage = "Kilo bilgisi zorunludur.")]
     [Range(0.05, 250, ErrorMessage = "Kilo 0,05 kg ile 250 kg arasında olmalıdır.")]
@@ -80,7 +81,7 @@ public static class PetDisplayHelper
 {
     public static string FormatAge(DateOnly birthDate)
     {
-        var today = DateOnly.FromDateTime(DateTime.Today);
+        var today = ClinicTimeHelper.Today;
         if (birthDate > today)
             return "—";
 

@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using VetApp.Entities;
 using VetApp.Enums;
+using VetApp.Helpers;
 
 namespace VetApp.Data;
 
@@ -351,7 +352,7 @@ public static class DbInitializer
         var vetGokhan = await db.VeterinarianProfiles.Include(v => v.User).FirstAsync(v => v.User.Email == "vet.gokhan@ikizvet.com");
 
         var services = await db.ClinicServices.ToDictionaryAsync(s => s.Name);
-        var today = DateOnly.FromDateTime(DateTime.Today);
+        var today = ClinicTimeHelper.Today;
 
         var bonbon = new Pet
         {

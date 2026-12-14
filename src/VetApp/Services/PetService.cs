@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using VetApp.Data;
 using VetApp.Entities;
 using VetApp.Enums;
+using VetApp.Helpers;
 using VetApp.Models.ViewModels.Pets;
 
 namespace VetApp.Services;
@@ -19,6 +20,9 @@ public class PetService
 
     public async Task<MemberAccountSummary> GetMemberSummaryAsync(string ownerId)
     {
+        var today = ClinicTimeHelper.Today;
+        var currentTime = ClinicTimeHelper.CurrentTime;
+
         var activePetCount = await _db.Pets
             .AsNoTracking()
             .CountAsync(p => p.OwnerId == ownerId && p.IsActive);
@@ -27,14 +31,18 @@ public class PetService
             .AsNoTracking()
             .CountAsync(a =>
                 a.OwnerId == ownerId &&
-                (a.Status == AppointmentStatus.Pending || a.Status == AppointmentStatus.Approved));
+                ((a.Status == AppointmentStatus.Pending &&
+                  (a.AppointmentDate > today || (a.AppointmentDate == today && a.StartTime > currentTime))) ||
+                 (a.Status == AppointmentStatus.Approved &&
+                  (a.AppointmentDate > today || (a.AppointmentDate == today && a.EndTime > currentTime)))));
 
         return new MemberAccountSummary(activePetCount, activeAppointmentCount);
     }
 
     public async Task<List<PetListItemViewModel>> GetMemberPetsAsync(string ownerId)
     {
-        var today = DateOnly.FromDateTime(DateTime.Today);
+        var today = ClinicTimeHelper.Today;
+        var currentTime = ClinicTimeHelper.CurrentTime;
 
         var rows = await _db.Pets
             .AsNoTracking()
@@ -58,7 +66,10 @@ public class PetService
                     .Select(v => new { v.NextDueDate, v.VaccineName })
                     .FirstOrDefault(),
                 ActiveAppointmentCount = p.Appointments.Count(a =>
-                    a.Status == AppointmentStatus.Pending || a.Status == AppointmentStatus.Approved)
+                    (a.Status == AppointmentStatus.Pending &&
+                     (a.AppointmentDate > today || (a.AppointmentDate == today && a.StartTime > currentTime))) ||
+                    (a.Status == AppointmentStatus.Approved &&
+                     (a.AppointmentDate > today || (a.AppointmentDate == today && a.EndTime > currentTime))))
             })
             .ToListAsync();
 
@@ -80,6 +91,9 @@ public class PetService
 
     public async Task<PetDetailsViewModel?> GetPetDetailsAsync(int petId, string ownerId)
     {
+        var today = ClinicTimeHelper.Today;
+        var currentTime = ClinicTimeHelper.CurrentTime;
+
         return await _db.Pets
             .AsNoTracking()
             .Where(p => p.Id == petId && p.OwnerId == ownerId && p.IsActive)
@@ -94,7 +108,10 @@ public class PetService
                 p.PhotoPath,
                 p.Appointments.Count,
                 p.Appointments.Count(a =>
-                    a.Status == AppointmentStatus.Pending || a.Status == AppointmentStatus.Approved),
+                    (a.Status == AppointmentStatus.Pending &&
+                     (a.AppointmentDate > today || (a.AppointmentDate == today && a.StartTime > currentTime))) ||
+                    (a.Status == AppointmentStatus.Approved &&
+                     (a.AppointmentDate > today || (a.AppointmentDate == today && a.EndTime > currentTime)))),
                 p.VaccinationRecords
                     .OrderByDescending(v => v.AdministeredDate)
                     .ThenByDescending(v => v.Id)
@@ -223,14 +240,21 @@ public class PetService
             // Randevu geçmişi ve FK kısıtı (DeleteBehavior.Restrict) nedeniyle Soft Delete uygulanır.
             pet.IsActive = false;
 
+            var today = ClinicTimeHelper.Today;
+            var currentTime = ClinicTimeHelper.CurrentTime;
             var nowUtc = DateTime.UtcNow;
-            var activeAppointments = await _db.Appointments
+
+            // Geçmişte kalmış Approved randevular (hekimin Completed/NoShow kararı için) korunur;
+            // yalnızca henüz başlamamış Approved ve tüm Pending randevular iptal edilir.
+            var cancellableAppointments = await _db.Appointments
                 .Where(a =>
                     a.PetId == petId &&
-                    (a.Status == AppointmentStatus.Pending || a.Status == AppointmentStatus.Approved))
+                    (a.Status == AppointmentStatus.Pending ||
+                     (a.Status == AppointmentStatus.Approved &&
+                      (a.AppointmentDate > today || (a.AppointmentDate == today && a.StartTime > currentTime)))))
                 .ToListAsync();
 
-            foreach (var appointment in activeAppointments)
+            foreach (var appointment in cancellableAppointments)
             {
                 appointment.Status = AppointmentStatus.Cancelled;
                 appointment.StatusReason = "Evcil hayvan kaydı sahibi tarafından silindiği için randevu otomatik iptal edildi.";
@@ -239,8 +263,8 @@ public class PetService
 
             await _db.SaveChangesAsync();
 
-            var message = activeAppointments.Count > 0
-                ? $"'{pet.Name}' kaydı pasife alındı ve {activeAppointments.Count} aktif randevusu otomatik iptal edildi."
+            var message = cancellableAppointments.Count > 0
+                ? $"'{pet.Name}' kaydı pasife alındı ve {cancellableAppointments.Count} aktif randevusu otomatik iptal edildi."
                 : $"'{pet.Name}' kaydına ait geçmiş randevular korunduğu için pasife alındı.";
 
             return ServiceResult<string>.Ok(message);
@@ -257,7 +281,7 @@ public class PetService
 
     private static string? ValidatePetRules(PetFormViewModel model)
     {
-        var today = DateOnly.FromDateTime(DateTime.Today);
+        var today = ClinicTimeHelper.Today;
         if (model.BirthDate > today)
             return "Doğum tarihi bugünden ileri bir tarih olamaz.";
 

@@ -2,6 +2,8 @@
 @model VetApp.Models.ViewModels.Appointments.MemberAppointmentsPageViewModel
 @{
     ViewData["Title"] = "Randevularım";
+    var today = ClinicTimeHelper.Today;
+    var currentTime = ClinicTimeHelper.CurrentTime;
 }
 
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
@@ -56,13 +58,17 @@
             <div class="row g-4">
                 @foreach (var item in Model.ActiveAppointments)
                 {
+                    var canCancel = AppointmentStatusHelper.CanMemberCancel(item.Status, item.AppointmentDate, item.StartTime, today, currentTime);
+                    var badgeCss = AppointmentStatusHelper.GetDisplayBadgeCss(item.Status, item.AppointmentDate, item.StartTime, item.EndTime, today, currentTime);
+                    var badgeLabel = AppointmentStatusHelper.GetDisplayLabel(item.Status, item.AppointmentDate, item.StartTime, item.EndTime, today, currentTime);
+
                     <div class="col-lg-6">
                         <div class="vet-card p-4 h-100 d-flex flex-column justify-content-between">
                             <div>
                                 <div class="d-flex justify-content-between align-items-start gap-2 mb-3">
                                     <div>
-                                        <span class="badge rounded-pill @AppointmentStatusHelper.GetBadgeCss(item.Status) mb-2">
-                                            @AppointmentStatusHelper.GetLabel(item.Status)
+                                        <span class="badge rounded-pill @badgeCss mb-2">
+                                            @badgeLabel
                                         </span>
                                         <h5 class="fw-bold mb-0">@item.ServiceName</h5>
                                         <small class="text-muted">@item.VeterinarianName</small>
@@ -99,14 +105,23 @@
                                 <a asp-action="Details" asp-route-id="@item.Id" class="btn btn-vet-outline btn-sm px-3">
                                     <i class="bi bi-eye me-1"></i>Detay
                                 </a>
-                                <button type="button"
-                                        class="btn btn-outline-danger btn-sm px-3"
-                                        data-bs-toggle="modal"
-                                        data-bs-target="#cancelAppointmentModal"
-                                        data-appointment-id="@item.Id"
-                                        data-appointment-summary="@($"{item.PetName} — {item.ServiceName} ({item.AppointmentDate:dd.MM.yyyy} {item.StartTime:HH\\:mm})")">
-                                    <i class="bi bi-x-circle me-1"></i>İptal Et
-                                </button>
+                                @if (canCancel)
+                                {
+                                    <button type="button"
+                                            class="btn btn-outline-danger btn-sm px-3"
+                                            data-bs-toggle="modal"
+                                            data-bs-target="#cancelAppointmentModal"
+                                            data-appointment-id="@item.Id"
+                                            data-appointment-summary="@($"{item.PetName} — {item.ServiceName} ({item.AppointmentDate:dd.MM.yyyy} {item.StartTime:HH\\:mm})")">
+                                        <i class="bi bi-x-circle me-1"></i>İptal Et
+                                    </button>
+                                }
+                                else
+                                {
+                                    <span class="small text-muted">
+                                        <i class="bi bi-clock me-1"></i>Başlangıç saati geçti
+                                    </span>
+                                }
                             </div>
                         </div>
                     </div>
@@ -158,8 +173,8 @@
                                     </td>
                                     <td class="small fw-semibold">@item.Price.ToString("N0") ₺</td>
                                     <td>
-                                        <span class="badge rounded-pill @AppointmentStatusHelper.GetBadgeCss(item.Status)">
-                                            @AppointmentStatusHelper.GetLabel(item.Status)
+                                        <span class="badge rounded-pill @AppointmentStatusHelper.GetDisplayBadgeCss(item.Status, item.AppointmentDate, item.StartTime, item.EndTime, today, currentTime)">
+                                            @AppointmentStatusHelper.GetDisplayLabel(item.Status, item.AppointmentDate, item.StartTime, item.EndTime, today, currentTime)
                                         </span>
                                     </td>
                                     <td class="small text-muted" style="max-width: 240px;">

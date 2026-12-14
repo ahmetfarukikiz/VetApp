@@ -299,9 +299,13 @@ public class VeterinarianAdminService
         {
             await _userManager.UpdateSecurityStampAsync(user);
 
+            var today = ClinicTimeHelper.Today;
+            var currentTime = ClinicTimeHelper.CurrentTime;
             var activeAppointments = await _db.Appointments
                 .Where(a => a.VeterinarianProfileId == profile.Id &&
-                            (a.Status == AppointmentStatus.Pending || a.Status == AppointmentStatus.Approved))
+                            (a.Status == AppointmentStatus.Pending ||
+                             (a.Status == AppointmentStatus.Approved &&
+                              (a.AppointmentDate > today || (a.AppointmentDate == today && a.StartTime > currentTime)))))
                 .ToListAsync();
 
             var nowUtc = DateTime.UtcNow;

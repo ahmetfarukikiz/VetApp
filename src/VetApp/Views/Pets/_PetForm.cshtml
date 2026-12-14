@@ -1,7 +1,8 @@
 @using System.Globalization
+@using VetApp.Helpers
 @model VetApp.Models.ViewModels.Pets.PetFormViewModel
 @{
-    var maxBirthDate = DateOnly.FromDateTime(DateTime.Today).ToString("yyyy-MM-dd");
+    var maxBirthDate = ClinicTimeHelper.Today.ToString("yyyy-MM-dd");
 }
 
 <div asp-validation-summary="ModelOnly" class="alert alert-danger rounded-3 small mb-4"></div>

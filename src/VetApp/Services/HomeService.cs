@@ -59,7 +59,7 @@ public class HomeService
 
         var specialtyCount = await _db.Specialties.AsNoTracking().CountAsync();
 
-        var now = DateTime.Now;
+        var now = ClinicTimeHelper.Now;
         var today = now.DayOfWeek;
         var currentTime = TimeOnly.FromDateTime(now);
 

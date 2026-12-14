@@ -23,10 +23,15 @@ public class ClinicSettingsService
             .Select(c => c.Name)
             .FirstOrDefaultAsync() ?? "İkizler Veteriner Kliniği";
 
+        var today = ClinicTimeHelper.Today;
+        var currentTime = ClinicTimeHelper.CurrentTime;
+
         var activeServices = await _db.ClinicServices.AsNoTracking().CountAsync(s => s.IsActive);
         var passiveServices = await _db.ClinicServices.AsNoTracking().CountAsync(s => !s.IsActive);
         var activeVets = await _db.VeterinarianProfiles.AsNoTracking().CountAsync(v => v.User.IsActive);
-        var pendingAppointments = await _db.Appointments.AsNoTracking().CountAsync(a => a.Status == AppointmentStatus.Pending);
+        var pendingAppointments = await _db.Appointments.AsNoTracking().CountAsync(a =>
+            a.Status == AppointmentStatus.Pending &&
+            (a.AppointmentDate > today || (a.AppointmentDate == today && a.StartTime > currentTime)));
 
         var memberRoleId = await _db.Roles
             .AsNoTracking()

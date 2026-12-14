@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using VetApp.Data;
 using VetApp.Entities;
 using VetApp.Enums;
+using VetApp.Helpers;
 
 namespace VetApp.Services;
 
@@ -59,12 +60,17 @@ public class UserDeactivationService
             // 3. SecurityStamp yenilenerek kullanıcının aktif tarayıcı oturumu anında düşürülür.
             await _userManager.UpdateSecurityStampAsync(user);
 
-            // 4. Kullanıcının (Üye veya Veteriner olarak) aktif randevuları otomatik iptal edilir.
+            // 4. Henüz başlamamış aktif randevular (ve onaylanmamış Pending kayıtlar) iptal edilir;
+            // saati geçmiş Approved randevular hekimin Completed/NoShow kararı için korunur.
+            var today = ClinicTimeHelper.Today;
+            var currentTime = ClinicTimeHelper.CurrentTime;
             var nowUtc = DateTime.UtcNow;
             var activeAppointments = await _db.Appointments
                 .Where(a =>
                     (a.OwnerId == userId || a.VeterinarianProfile.UserId == userId) &&
-                    (a.Status == AppointmentStatus.Pending || a.Status == AppointmentStatus.Approved))
+                    (a.Status == AppointmentStatus.Pending ||
+                     (a.Status == AppointmentStatus.Approved &&
+                      (a.AppointmentDate > today || (a.AppointmentDate == today && a.StartTime > currentTime)))))
                 .ToListAsync();
 
             foreach (var appointment in activeAppointments)

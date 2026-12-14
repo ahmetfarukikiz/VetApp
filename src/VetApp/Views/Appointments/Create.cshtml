@@ -1,9 +1,10 @@
 @using System.Text.Json
+@using VetApp.Helpers
 @model VetApp.Models.ViewModels.Appointments.CreateAppointmentViewModel
 @{
     ViewData["Title"] = "Yeni Randevu Al";
-    var minDate = DateOnly.FromDateTime(DateTime.Today).ToString("yyyy-MM-dd");
-    var maxDate = DateOnly.FromDateTime(DateTime.Today.AddDays(180)).ToString("yyyy-MM-dd");
+    var minDate = ClinicTimeHelper.Today.ToString("yyyy-MM-dd");
+    var maxDate = ClinicTimeHelper.Today.AddDays(180).ToString("yyyy-MM-dd");
 
     var vetSchedulePayload = Model.Veterinarians.Select(v => new
     {

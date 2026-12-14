@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using VetApp.Enums;
+using VetApp.Helpers;
 
 namespace VetApp.Models.ViewModels.Appointments;
 
@@ -83,7 +84,7 @@ public class CreateAppointmentViewModel
     [Required(ErrorMessage = "Randevu tarihi zorunludur.")]
     [DataType(DataType.Date)]
     [Display(Name = "Randevu Tarihi")]
-    public DateOnly AppointmentDate { get; set; } = DateOnly.FromDateTime(DateTime.Today.AddDays(1));
+    public DateOnly AppointmentDate { get; set; } = ClinicTimeHelper.Today.AddDays(1);
 
     [Required(ErrorMessage = "Randevu saati zorunludur.")]
     [DataType(DataType.Time)]

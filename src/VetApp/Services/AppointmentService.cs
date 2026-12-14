@@ -106,12 +106,30 @@ public class AppointmentService
             .ToList();
     }
 
+    public async Task<int> ExpirePastPendingAppointmentsAsync()
+    {
+        var today = ClinicTimeHelper.Today;
+        var currentTime = ClinicTimeHelper.CurrentTime;
+        var nowUtc = DateTime.UtcNow;
+
+        return await _db.Appointments
+            .Where(a =>
+                a.Status == AppointmentStatus.Pending &&
+                (a.AppointmentDate < today || (a.AppointmentDate == today && a.StartTime <= currentTime)))
+            .ExecuteUpdateAsync(setters => setters
+                .SetProperty(a => a.Status, AppointmentStatus.Cancelled)
+                .SetProperty(a => a.StatusReason, "Randevu saati onaylanmadan geçtiği için sistem tarafından otomatik iptal edildi.")
+                .SetProperty(a => a.UpdatedAtUtc, nowUtc));
+    }
+
     public async Task<ServiceResult<List<VetAvailableSlotsResult>>> GetAvailableSlotsAsync(
         int serviceId,
         DateOnly date,
         int? vetProfileId = null)
     {
-        var today = DateOnly.FromDateTime(DateTime.Today);
+        await ExpirePastPendingAppointmentsAsync();
+
+        var today = ClinicTimeHelper.Today;
         if (date < today)
             return ServiceResult<List<VetAvailableSlotsResult>>.Fail("Geçmiş bir tarih için uygun saat sorgulanamaz.");
 
@@ -174,7 +192,7 @@ public class AppointmentService
             .ToListAsync();
 
         var duration = TimeSpan.FromMinutes(service.DurationMinutes);
-        var nowTime = TimeOnly.FromDateTime(DateTime.Now);
+        var nowTime = ClinicTimeHelper.CurrentTime;
         var results = new List<VetAvailableSlotsResult>();
 
         foreach (var vet in vets)
@@ -236,8 +254,10 @@ public class AppointmentService
         TimeOnly startTime,
         string? ownerNotes)
     {
-        var today = DateOnly.FromDateTime(DateTime.Today);
-        var nowTime = TimeOnly.FromDateTime(DateTime.Now);
+        await ExpirePastPendingAppointmentsAsync();
+
+        var today = ClinicTimeHelper.Today;
+        var nowTime = ClinicTimeHelper.CurrentTime;
 
         if (appointmentDate < today)
             return ServiceResult<int>.Fail("Geçmiş bir tarihe randevu oluşturulamaz.");
@@ -373,6 +393,11 @@ public class AppointmentService
 
     public async Task<MemberAppointmentsPageViewModel> GetMemberAppointmentsAsync(string ownerId)
     {
+        await ExpirePastPendingAppointmentsAsync();
+
+        var today = ClinicTimeHelper.Today;
+        var currentTime = ClinicTimeHelper.CurrentTime;
+
         var all = await _db.Appointments
             .AsNoTracking()
             .Where(a => a.OwnerId == ownerId)
@@ -397,13 +422,13 @@ public class AppointmentService
             .ToListAsync();
 
         var active = all
-            .Where(a => AppointmentStatusHelper.IsActive(a.Status))
+            .Where(a => AppointmentStatusHelper.IsUpcomingOrInProgress(a.Status, a.AppointmentDate, a.EndTime, today, currentTime))
             .OrderBy(a => a.AppointmentDate)
             .ThenBy(a => a.StartTime)
             .ToList();
 
         var past = all
-            .Where(a => !AppointmentStatusHelper.IsActive(a.Status))
+            .Where(a => !AppointmentStatusHelper.IsUpcomingOrInProgress(a.Status, a.AppointmentDate, a.EndTime, today, currentTime))
             .OrderByDescending(a => a.AppointmentDate)
             .ThenByDescending(a => a.StartTime)
             .ToList();
@@ -413,6 +438,8 @@ public class AppointmentService
 
     public async Task<MemberAppointmentDetailsViewModel?> GetMemberAppointmentDetailsAsync(int appointmentId, string ownerId)
     {
+        await ExpirePastPendingAppointmentsAsync();
+
         return await _db.Appointments
             .AsNoTracking()
             .Where(a => a.Id == appointmentId && a.OwnerId == ownerId)
@@ -442,6 +469,8 @@ public class AppointmentService
 
     public async Task<ServiceResult> CancelByMemberAsync(int appointmentId, string ownerId, string? reason = null)
     {
+        await ExpirePastPendingAppointmentsAsync();
+
         var appointment = await _db.Appointments
             .Where(a => a.Id == appointmentId && a.OwnerId == ownerId)
             .OrderBy(a => a.Id)
@@ -450,8 +479,13 @@ public class AppointmentService
         if (appointment is null)
             return ServiceResult.Fail("Randevu bulunamadı.");
 
-        if (!AppointmentStatusHelper.IsActive(appointment.Status))
+        if (!AppointmentStatusHelper.IsActiveStatus(appointment.Status))
             return ServiceResult.Fail("Yalnızca onay bekleyen veya onaylanmış randevular iptal edilebilir.");
+
+        var today = ClinicTimeHelper.Today;
+        var currentTime = ClinicTimeHelper.CurrentTime;
+        if (!AppointmentStatusHelper.CanMemberCancel(appointment.Status, appointment.AppointmentDate, appointment.StartTime, today, currentTime))
+            return ServiceResult.Fail("Başlangıç saati gelmiş veya geçmiş bir randevu iptal edilemez.");
 
         appointment.Status = AppointmentStatus.Cancelled;
         appointment.StatusReason = string.IsNullOrWhiteSpace(reason)
