@@ -215,9 +215,9 @@
                         else if (User.IsInRole(Roles.Veterinarian))
                         {
                             <p class="vet-sidebar-heading">Veteriner Hekim</p>
-                            <a class="vet-panel-link disabled-soon" href="#" aria-disabled="true">
+                            <a class="vet-panel-link @SidebarActive("Vet", "Appointments")"
+                               asp-area="Vet" asp-controller="Appointments" asp-action="Index">
                                 <span><i class="bi bi-calendar2-week me-2"></i>Randevularım</span>
-                                <span class="badge bg-secondary-subtle text-secondary rounded-pill">Modül 10</span>
                             </a>
                             <a class="vet-panel-link disabled-soon" href="#" aria-disabled="true">
                                 <span><i class="bi bi-clipboard2-pulse me-2"></i>Hastalar &amp; Aşılar</span>
@@ -225,9 +225,9 @@
                             </a>
 
                             <p class="vet-sidebar-heading mt-3">Hekim Profili</p>
-                            <a class="vet-panel-link disabled-soon" href="#" aria-disabled="true">
+                            <a class="vet-panel-link @SidebarActive("Vet", "Profile")"
+                               asp-area="Vet" asp-controller="Profile" asp-action="Index">
                                 <span><i class="bi bi-person-badge me-2"></i>Profilim &amp; Müsaitlik</span>
-                                <span class="badge bg-secondary-subtle text-secondary rounded-pill">Modül 10</span>
                             </a>
                         }
                         else if (User.IsInRole(Roles.Admin))

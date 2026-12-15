@@ -1,3 +1,4 @@
+@using VetApp.Helpers
 @model VeterinarianEditViewModel
 @{
     ViewData["Title"] = "Veteriner Düzenle";
@@ -175,40 +176,54 @@
 </form>
 
 <div class="vet-card p-4">
-    <div class="row align-items-center g-3">
+    <div class="row align-items-start g-3">
         <div class="col-lg-4">
             <h5 class="fw-bold mb-1" style="color: var(--vet-primary);">
                 <i class="bi bi-key me-2"></i>Şifre Değiştir
             </h5>
-            <p class="text-muted small mb-0">
+            <p class="text-muted small mb-1">
                 Hekimin şifresini sıfırladığınızda mevcut oturumu güvenlik amacıyla sonlandırılır.
             </p>
+            <small class="text-muted">@PasswordPolicy.SummaryText</small>
         </div>
         <div class="col-lg-8">
-            <form asp-area="Admin" asp-controller="Vets" asp-action="ResetPassword" method="post" class="row g-3 align-items-end">
+            <form asp-area="Admin" asp-controller="Vets" asp-action="ResetPassword" method="post" novalidate class="row g-3 align-items-start">
                 <input type="hidden" name="ProfileId" value="@Model.ProfileId" />
 
                 <div class="col-md-4">
                     <label for="resetNewPassword" class="form-label fw-semibold small">Yeni Şifre</label>
                     <div class="input-group">
-                        <input type="password" id="resetNewPassword" name="NewPassword" class="form-control" minlength="6" required placeholder="En az 6 karakter" />
+                        <input type="password" id="resetNewPassword" name="NewPassword" class="form-control"
+                               placeholder="Örn: Vet123" autocomplete="new-password"
+                               data-val="true"
+                               data-val-required="Yeni şifre zorunludur."
+                               data-val-regex="@PasswordPolicy.ErrorMessage"
+                               data-val-regex-pattern="@PasswordPolicy.Pattern" />
                         <button type="button" class="btn btn-password-toggle" data-toggle-password="resetNewPassword">
                             <i class="bi bi-eye"></i>
                         </button>
                     </div>
+                    <span class="text-danger small field-validation-valid" data-valmsg-for="NewPassword" data-valmsg-replace="true"></span>
                 </div>
 
                 <div class="col-md-4">
                     <label for="resetConfirmPassword" class="form-label fw-semibold small">Yeni Şifre Tekrar</label>
                     <div class="input-group">
-                        <input type="password" id="resetConfirmPassword" name="ConfirmPassword" class="form-control" minlength="6" required placeholder="Şifre tekrarı" />
+                        <input type="password" id="resetConfirmPassword" name="ConfirmPassword" class="form-control"
+                               placeholder="Şifre tekrarı" autocomplete="new-password"
+                               data-val="true"
+                               data-val-required="Şifre tekrarı zorunludur."
+                               data-val-equalto="Şifreler eşleşmiyor."
+                               data-val-equalto-other="*.NewPassword" />
                         <button type="button" class="btn btn-password-toggle" data-toggle-password="resetConfirmPassword">
                             <i class="bi bi-eye"></i>
                         </button>
                     </div>
+                    <span class="text-danger small field-validation-valid" data-valmsg-for="ConfirmPassword" data-valmsg-replace="true"></span>
                 </div>
 
                 <div class="col-md-4">
+                    <label class="form-label small d-none d-md-block">&nbsp;</label>
                     <button type="submit" class="btn btn-vet-outline w-100">
                         <i class="bi bi-shield-lock me-2"></i>Şifreyi Güncelle
                     </button>

@@ -512,6 +512,15 @@ html.sidebar-no-transition .vet-content-area {
     box-shadow: 0 0 0 0.22rem rgba(26, 79, 126, 0.15);
 }
 
+.input-validation-error {
+    border-color: #DC3545 !important;
+    scroll-margin-top: 120px;
+}
+
+.vet-card {
+    scroll-margin-top: 96px;
+}
+
 .input-group .form-control {
     border-top-right-radius: 0;
     border-bottom-right-radius: 0;

@@ -26,7 +26,7 @@ builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
         options.Password.RequiredLength = 6;
         options.Password.RequireDigit = true;
         options.Password.RequireLowercase = true;
-        options.Password.RequireUppercase = false;
+        options.Password.RequireUppercase = true;
         options.Password.RequireNonAlphanumeric = false;
 
         options.User.RequireUniqueEmail = true;
@@ -65,6 +65,7 @@ builder.Services.AddScoped<MemberAdminService>();
 builder.Services.AddScoped<PublicVetService>();
 builder.Services.AddScoped<PetService>();
 builder.Services.AddScoped<AppointmentService>();
+builder.Services.AddScoped<VetProfileService>();
 
 builder.Services.AddControllersWithViews(options =>
 {

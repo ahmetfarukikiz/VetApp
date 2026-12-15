@@ -44,11 +44,12 @@
                 <div class="mb-3">
                     <label asp-for="Password" class="form-label fw-semibold"></label>
                     <div class="input-group">
-                        <input asp-for="Password" id="vetCreatePassword" class="form-control" placeholder="En az 6 karakter, 1 harf ve 1 rakam" />
+                        <input asp-for="Password" id="vetCreatePassword" class="form-control" placeholder="En az 6 karakter (A-Z, a-z, 0-9)" />
                         <button type="button" class="btn btn-password-toggle" data-toggle-password="vetCreatePassword">
                             <i class="bi bi-eye"></i>
                         </button>
                     </div>
+                    <small class="text-muted d-block mt-1">En az 6 karakter; en az 1 büyük harf (A-Z), 1 küçük harf (a-z) ve 1 rakam (0-9).</small>
                     <span asp-validation-for="Password" class="text-danger small"></span>
                 </div>
 

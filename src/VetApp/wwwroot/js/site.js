@@ -94,4 +94,23 @@
             }
         });
     });
+
+    // Sunucudan dönen doğrulama hatası varsa (özellikle sayfa altındaki şifre/hesap formları)
+    // kullanıcıyı doğrudan hatalı alana kaydırıp odakla.
+    const firstValidationError = document.querySelector(
+        '.input-validation-error, .field-validation-error, .validation-summary-errors'
+    );
+    if (firstValidationError) {
+        const scrollTarget = firstValidationError.closest('.vet-card') || firstValidationError;
+        scrollTarget.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+        const focusableInput = firstValidationError.matches('input, select, textarea')
+            ? firstValidationError
+            : scrollTarget.querySelector('.input-validation-error');
+        if (focusableInput) {
+            setTimeout(function () {
+                focusableInput.focus({ preventScroll: true });
+            }, 350);
+        }
+    }
 });

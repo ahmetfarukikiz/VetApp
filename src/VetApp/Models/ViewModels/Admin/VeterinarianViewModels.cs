@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using VetApp.Helpers;
 
 namespace VetApp.Models.ViewModels.Admin;
 
@@ -50,6 +51,7 @@ public class VeterinarianCreateViewModel
 
     [Required(ErrorMessage = "Başlangıç şifresi zorunludur.")]
     [StringLength(100, MinimumLength = 6, ErrorMessage = "Şifre en az 6 karakter olmalıdır.")]
+    [RegularExpression(PasswordPolicy.Pattern, ErrorMessage = PasswordPolicy.ErrorMessage)]
     [DataType(DataType.Password)]
     [Display(Name = "Başlangıç Şifresi")]
     public string Password { get; set; } = string.Empty;
@@ -119,6 +121,7 @@ public class VeterinarianResetPasswordViewModel
 
     [Required(ErrorMessage = "Yeni şifre zorunludur.")]
     [StringLength(100, MinimumLength = 6, ErrorMessage = "Şifre en az 6 karakter olmalıdır.")]
+    [RegularExpression(PasswordPolicy.Pattern, ErrorMessage = PasswordPolicy.ErrorMessage)]
     [DataType(DataType.Password)]
     [Display(Name = "Yeni Şifre")]
     public string NewPassword { get; set; } = string.Empty;

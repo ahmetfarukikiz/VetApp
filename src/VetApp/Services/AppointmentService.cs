@@ -4,6 +4,7 @@ using VetApp.Entities;
 using VetApp.Enums;
 using VetApp.Helpers;
 using VetApp.Models.ViewModels.Appointments;
+using VetApp.Models.ViewModels.Vet;
 
 namespace VetApp.Services;
 
@@ -519,6 +520,213 @@ public class AppointmentService
         appointment.Status = AppointmentStatus.Cancelled;
         appointment.StatusReason = string.IsNullOrWhiteSpace(reason)
             ? "Randevu hayvan sahibi tarafından iptal edildi."
+            : reason.Trim();
+        appointment.UpdatedAtUtc = DateTime.UtcNow;
+
+        await _db.SaveChangesAsync();
+        return ServiceResult.Ok();
+    }
+
+    public async Task<VetAppointmentsPageViewModel> GetVetAppointmentsAsync(string vetUserId)
+    {
+        await ExpirePastPendingAppointmentsAsync();
+
+        var all = await _db.Appointments
+            .AsNoTracking()
+            .Where(a => a.VeterinarianProfile.UserId == vetUserId)
+            .Select(a => new VetAppointmentListItemViewModel(
+                a.Id,
+                a.PetId,
+                a.Pet.Name,
+                a.Pet.Species.Name,
+                a.Pet.Breed,
+                a.Owner.FullName,
+                a.Owner.PhoneNumber,
+                a.Service.Name,
+                a.AppointmentDate,
+                a.StartTime,
+                a.EndTime,
+                a.DurationMinutesAtBooking,
+                a.PriceAtBooking,
+                a.Status,
+                a.OwnerNotes,
+                a.ExaminationNotes,
+                a.StatusReason,
+                a.CreatedAtUtc))
+            .ToListAsync();
+
+        var pending = all
+            .Where(a => a.Status == AppointmentStatus.Pending)
+            .OrderBy(a => a.AppointmentDate)
+            .ThenBy(a => a.StartTime)
+            .ToList();
+
+        var approved = all
+            .Where(a => a.Status == AppointmentStatus.Approved)
+            .OrderBy(a => a.AppointmentDate)
+            .ThenBy(a => a.StartTime)
+            .ToList();
+
+        var past = all
+            .Where(a => !AppointmentStatusHelper.IsActiveStatus(a.Status))
+            .OrderByDescending(a => a.AppointmentDate)
+            .ThenByDescending(a => a.StartTime)
+            .ToList();
+
+        return new VetAppointmentsPageViewModel(pending, approved, past);
+    }
+
+    public async Task<VetAppointmentDetailsViewModel?> GetVetAppointmentDetailsAsync(int appointmentId, string vetUserId)
+    {
+        await ExpirePastPendingAppointmentsAsync();
+
+        return await _db.Appointments
+            .AsNoTracking()
+            .Where(a => a.Id == appointmentId && a.VeterinarianProfile.UserId == vetUserId)
+            .OrderBy(a => a.Id)
+            .Select(a => new VetAppointmentDetailsViewModel(
+                a.Id,
+                a.PetId,
+                a.Pet.Name,
+                a.Pet.Species.Name,
+                a.Pet.Breed,
+                a.Pet.BirthDate,
+                a.Pet.WeightKg,
+                a.Pet.PhotoPath,
+                a.Owner.FullName,
+                a.Owner.PhoneNumber,
+                a.Service.Name,
+                a.AppointmentDate,
+                a.StartTime,
+                a.EndTime,
+                a.DurationMinutesAtBooking,
+                a.PriceAtBooking,
+                a.Status,
+                a.OwnerNotes,
+                a.ExaminationNotes,
+                a.StatusReason,
+                a.CreatedAtUtc,
+                a.UpdatedAtUtc,
+                a.Pet.VaccinationRecords
+                    .OrderByDescending(v => v.AdministeredDate)
+                    .ThenByDescending(v => v.Id)
+                    .Select(v => new VetAppointmentVaccinationSummary(
+                        v.VaccineName,
+                        v.AdministeredDate,
+                        v.NextDueDate))
+                    .ToList()))
+            .FirstOrDefaultAsync();
+    }
+
+    public async Task<ServiceResult> ApproveByVetAsync(int appointmentId, string vetUserId)
+    {
+        await ExpirePastPendingAppointmentsAsync();
+
+        var appointment = await _db.Appointments
+            .Where(a => a.Id == appointmentId && a.VeterinarianProfile.UserId == vetUserId)
+            .OrderBy(a => a.Id)
+            .FirstOrDefaultAsync();
+
+        if (appointment is null)
+            return ServiceResult.Fail("Randevu bulunamadı veya size atanmamış.");
+
+        if (appointment.Status != AppointmentStatus.Pending)
+            return ServiceResult.Fail("Yalnızca onay bekleyen randevular onaylanabilir.");
+
+        var today = ClinicTimeHelper.Today;
+        var currentTime = ClinicTimeHelper.CurrentTime;
+        if (AppointmentStatusHelper.HasStarted(appointment.AppointmentDate, appointment.StartTime, today, currentTime))
+            return ServiceResult.Fail("Başlangıç saati geçmiş bir randevu onaylanamaz.");
+
+        appointment.Status = AppointmentStatus.Approved;
+        appointment.StatusReason = null;
+        appointment.UpdatedAtUtc = DateTime.UtcNow;
+
+        await _db.SaveChangesAsync();
+        return ServiceResult.Ok();
+    }
+
+    public async Task<ServiceResult> RejectByVetAsync(int appointmentId, string vetUserId, string? reason)
+    {
+        await ExpirePastPendingAppointmentsAsync();
+
+        var appointment = await _db.Appointments
+            .Where(a => a.Id == appointmentId && a.VeterinarianProfile.UserId == vetUserId)
+            .OrderBy(a => a.Id)
+            .FirstOrDefaultAsync();
+
+        if (appointment is null)
+            return ServiceResult.Fail("Randevu bulunamadı veya size atanmamış.");
+
+        if (appointment.Status != AppointmentStatus.Pending)
+            return ServiceResult.Fail("Yalnızca onay bekleyen randevular reddedilebilir.");
+
+        appointment.Status = AppointmentStatus.Rejected;
+        appointment.StatusReason = string.IsNullOrWhiteSpace(reason)
+            ? "Randevu veteriner hekim tarafından reddedildi."
+            : reason.Trim();
+        appointment.UpdatedAtUtc = DateTime.UtcNow;
+
+        await _db.SaveChangesAsync();
+        return ServiceResult.Ok();
+    }
+
+    public async Task<ServiceResult> CompleteByVetAsync(int appointmentId, string vetUserId, string examinationNotes)
+    {
+        var appointment = await _db.Appointments
+            .Where(a => a.Id == appointmentId && a.VeterinarianProfile.UserId == vetUserId)
+            .OrderBy(a => a.Id)
+            .FirstOrDefaultAsync();
+
+        if (appointment is null)
+            return ServiceResult.Fail("Randevu bulunamadı veya size atanmamış.");
+
+        if (appointment.Status != AppointmentStatus.Approved)
+            return ServiceResult.Fail("Yalnızca onaylanmış randevular tamamlanabilir.");
+
+        var today = ClinicTimeHelper.Today;
+        var currentTime = ClinicTimeHelper.CurrentTime;
+        if (!AppointmentStatusHelper.CanVetComplete(appointment.Status, appointment.AppointmentDate, appointment.StartTime, today, currentTime))
+            return ServiceResult.Fail(
+                $"Başlangıç saati ({appointment.AppointmentDate:dd.MM.yyyy} {appointment.StartTime:HH\\:mm}) henüz gelmemiş bir randevu tamamlanamaz.");
+
+        var trimmedNotes = examinationNotes?.Trim() ?? string.Empty;
+        if (trimmedNotes.Length < 5)
+            return ServiceResult.Fail("Muayene notu en az 5 karakter olmalıdır.");
+
+        if (trimmedNotes.Length > 2000)
+            return ServiceResult.Fail("Muayene notu en fazla 2000 karakter olabilir.");
+
+        appointment.Status = AppointmentStatus.Completed;
+        appointment.ExaminationNotes = trimmedNotes;
+        appointment.UpdatedAtUtc = DateTime.UtcNow;
+
+        await _db.SaveChangesAsync();
+        return ServiceResult.Ok();
+    }
+
+    public async Task<ServiceResult> MarkNoShowByVetAsync(int appointmentId, string vetUserId, string? reason)
+    {
+        var appointment = await _db.Appointments
+            .Where(a => a.Id == appointmentId && a.VeterinarianProfile.UserId == vetUserId)
+            .OrderBy(a => a.Id)
+            .FirstOrDefaultAsync();
+
+        if (appointment is null)
+            return ServiceResult.Fail("Randevu bulunamadı veya size atanmamış.");
+
+        if (appointment.Status != AppointmentStatus.Approved)
+            return ServiceResult.Fail("Yalnızca onaylanmış randevular 'Gelmedi' olarak işaretlenebilir.");
+
+        var today = ClinicTimeHelper.Today;
+        var currentTime = ClinicTimeHelper.CurrentTime;
+        if (!AppointmentStatusHelper.CanVetMarkNoShow(appointment.Status, appointment.AppointmentDate, appointment.EndTime, today, currentTime))
+            return ServiceResult.Fail(
+                $"Randevu bitiş saati ({appointment.AppointmentDate:dd.MM.yyyy} {appointment.EndTime:HH\\:mm}) geçmeden 'Gelmedi (No-Show)' olarak işaretlenemez.");
+
+        appointment.Status = AppointmentStatus.NoShow;
+        appointment.StatusReason = string.IsNullOrWhiteSpace(reason)
+            ? "Hasta randevuya katılım sağlamadı."
             : reason.Trim();
         appointment.UpdatedAtUtc = DateTime.UtcNow;
 

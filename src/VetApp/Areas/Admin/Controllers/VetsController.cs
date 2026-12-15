@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using VetApp.Enums;
+using VetApp.Helpers;
 using VetApp.Models.ViewModels.Admin;
 using VetApp.Services;
 
@@ -91,7 +92,12 @@ public class VetsController : Controller
     {
         if (!ModelState.IsValid)
         {
-            TempData["ErrorMessage"] = "Lütfen en az 6 karakterli, eşleşen bir yeni şifre girin.";
+            var firstError = ModelState.Values
+                .SelectMany(v => v.Errors)
+                .Select(e => e.ErrorMessage)
+                .FirstOrDefault(m => !string.IsNullOrWhiteSpace(m));
+
+            TempData["ErrorMessage"] = firstError ?? PasswordPolicy.ErrorMessage;
             return RedirectToAction(nameof(Edit), new { id = model.ProfileId });
         }
 

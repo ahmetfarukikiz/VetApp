@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using VetApp.Helpers;
 
 namespace VetApp.Models.ViewModels.Account;
 
@@ -22,6 +23,7 @@ public class RegisterViewModel
 
     [Required(ErrorMessage = "Şifre alanı zorunludur.")]
     [StringLength(100, MinimumLength = 6, ErrorMessage = "Şifreniz en az 6 karakter olmalıdır.")]
+    [RegularExpression(PasswordPolicy.Pattern, ErrorMessage = PasswordPolicy.ErrorMessage)]
     [DataType(DataType.Password)]
     [Display(Name = "Şifre")]
     public string Password { get; set; } = string.Empty;

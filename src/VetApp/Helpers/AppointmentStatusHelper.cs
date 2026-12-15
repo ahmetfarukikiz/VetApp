@@ -63,6 +63,22 @@ public static class AppointmentStatusHelper
         TimeOnly currentTime) =>
         IsActiveStatus(status) && !HasStarted(appointmentDate, startTime, today, currentTime);
 
+    public static bool CanVetComplete(
+        AppointmentStatus status,
+        DateOnly appointmentDate,
+        TimeOnly startTime,
+        DateOnly today,
+        TimeOnly currentTime) =>
+        status == AppointmentStatus.Approved && HasStarted(appointmentDate, startTime, today, currentTime);
+
+    public static bool CanVetMarkNoShow(
+        AppointmentStatus status,
+        DateOnly appointmentDate,
+        TimeOnly endTime,
+        DateOnly today,
+        TimeOnly currentTime) =>
+        status == AppointmentStatus.Approved && HasEnded(appointmentDate, endTime, today, currentTime);
+
     public static bool IsAwaitingOutcome(
         AppointmentStatus status,
         DateOnly appointmentDate,

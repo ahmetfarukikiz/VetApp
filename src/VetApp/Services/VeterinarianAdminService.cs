@@ -475,12 +475,5 @@ public class VeterinarianAdminService
     }
 
     private static string FormatIdentityErrors(IEnumerable<IdentityError> errors) =>
-        string.Join(" ", errors.Select(e => e.Code switch
-        {
-            "PasswordTooShort" => "Şifre en az 6 karakter olmalıdır.",
-            "PasswordRequiresDigit" => "Şifre en az bir rakam içermelidir.",
-            "PasswordRequiresLower" => "Şifre en az bir küçük harf içermelidir.",
-            "DuplicateEmail" or "DuplicateUserName" => "Bu e-posta adresi zaten kullanılmaktadır.",
-            _ => e.Description
-        }));
+        string.Join(" ", errors.Select(IdentityErrorTranslator.Translate));
 }

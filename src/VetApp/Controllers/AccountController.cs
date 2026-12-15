@@ -154,7 +154,7 @@ public class AccountController : Controller
             return RedirectToAction("Index", "Home", new { area = "Admin" });
 
         if (await _userManager.IsInRoleAsync(user, Roles.Veterinarian))
-            return RedirectToAction(nameof(HomeController.Index), "Home");
+            return RedirectToAction("Index", "Appointments", new { area = "Vet" });
 
         return RedirectToAction(nameof(HomeController.Index), "Home");
     }
