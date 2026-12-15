@@ -1,0 +1,216 @@
+@using VetApp.Models.ViewModels.Pets
+@model VetPetVaccinationsViewModel
+@{
+    ViewData["Title"] = $"{Model.PetName} — Aşı Kayıtları";
+    var today = ClinicTimeHelper.Today;
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <span class="vet-section-eyebrow mb-1">Veteriner Aşı Yönetimi</span>
+        <h2 class="vet-section-title mb-0">@Model.PetName — Aşı Kayıtları</h2>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a asp-area="Vet" asp-controller="Vaccinations" asp-action="Index" class="btn btn-vet-outline btn-sm px-3 py-2">
+            <i class="bi bi-arrow-left me-1"></i>Hasta Listesine Dön
+        </a>
+        @if (Model.PetIsActive)
+        {
+            <a asp-area="Vet" asp-controller="Vaccinations" asp-action="Create" asp-route-petId="@Model.PetId"
+               class="btn btn-vet-primary btn-sm px-3 py-2">
+                <i class="bi bi-plus-lg me-1"></i>Yeni Aşı Kaydı Ekle
+            </a>
+        }
+    </div>
+</div>
+
+<!-- Hasta Bilgi Kartı -->
+<div class="vet-card p-4 mb-4">
+    <div class="row align-items-center g-3">
+        <div class="col-auto">
+            @if (!string.IsNullOrWhiteSpace(Model.PhotoPath))
+            {
+                <img src="@Model.PhotoPath" alt="@Model.PetName"
+                     class="rounded-4 object-fit-cover border" style="width: 84px; height: 84px;" />
+            }
+            else
+            {
+                <div class="vet-doctor-avatar" style="width: 84px; height: 84px; font-size: 1.8rem;">
+                    <i class="bi bi-heart-fill"></i>
+                </div>
+            }
+        </div>
+        <div class="col">
+            <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                <h5 class="fw-bold mb-0">@Model.PetName</h5>
+                <span class="vet-specialty-pill">@Model.SpeciesName</span>
+                <span class="badge bg-light text-dark border fw-medium">@Model.Breed</span>
+                @if (!Model.PetIsActive)
+                {
+                    <span class="badge rounded-pill text-bg-secondary">Pasif Kayıt</span>
+                }
+            </div>
+            <div class="row g-2 small">
+                <div class="col-6 col-md-3">
+                    <span class="text-muted">Yaş:</span>
+                    <strong class="ms-1">@PetDisplayHelper.FormatAge(Model.BirthDate)</strong>
+                </div>
+                <div class="col-6 col-md-3">
+                    <span class="text-muted">Kilo:</span>
+                    <strong class="ms-1">@Model.WeightKg.ToString("0.##") kg</strong>
+                </div>
+                <div class="col-6 col-md-3">
+                    <span class="text-muted">Sahibi:</span>
+                    <strong class="ms-1">@Model.OwnerName</strong>
+                </div>
+                <div class="col-6 col-md-3">
+                    <span class="text-muted">Telefon:</span>
+                    <strong class="ms-1">@(Model.OwnerPhone ?? "—")</strong>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Aşı Kayıtları Tablosu (Tam CRUD) -->
+<div class="vet-card overflow-hidden">
+    <div class="p-4 border-bottom d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div>
+            <h5 class="fw-bold mb-0" style="color: var(--vet-primary);">
+                <i class="bi bi-clipboard2-pulse me-2"></i>Kayıtlı Aşı Geçmişi (@Model.Records.Count)
+            </h5>
+        </div>
+        <small class="text-muted">
+            <i class="bi bi-shield-check me-1"></i>Aşı ekleme, düzenleme ve silme işlemleri yalnızca veteriner hekimlere açıktır.
+        </small>
+    </div>
+
+    @if (Model.Records.Count == 0)
+    {
+        <div class="p-5 text-center text-muted">
+            <i class="bi bi-shield-plus fs-1 d-block mb-2 opacity-50"></i>
+            <div class="fw-semibold mb-2">Bu hasta için henüz aşı kaydı girilmemiş</div>
+            @if (Model.PetIsActive)
+            {
+                <a asp-area="Vet" asp-controller="Vaccinations" asp-action="Create" asp-route-petId="@Model.PetId"
+                   class="btn btn-vet-primary btn-sm px-4">
+                    <i class="bi bi-plus-circle me-1"></i>İlk Aşı Kaydını Ekle
+                </a>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr class="small text-muted">
+                        <th class="ps-4">Aşı Adı</th>
+                        <th>Uygulama Tarihi</th>
+                        <th>Sonraki Doz</th>
+                        <th>Durum</th>
+                        <th>Kaydeden Hekim</th>
+                        <th>Notlar</th>
+                        <th class="text-end pe-4">İşlemler</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var record in Model.Records)
+                    {
+                        <tr>
+                            <td class="ps-4 fw-semibold">@record.VaccineName</td>
+                            <td class="small">@record.AdministeredDate.ToString("dd.MM.yyyy")</td>
+                            <td class="small fw-semibold">
+                                @(record.NextDueDate.HasValue ? record.NextDueDate.Value.ToString("dd.MM.yyyy") : "—")
+                            </td>
+                            <td>
+                                @if (!record.NextDueDate.HasValue)
+                                {
+                                    <span class="badge rounded-pill text-bg-light border text-muted">Tek Doz</span>
+                                }
+                                else if (record.NextDueDate.Value < today)
+                                {
+                                    <span class="badge rounded-pill text-bg-danger">Süresi Geçti</span>
+                                }
+                                else if (record.NextDueDate.Value <= today.AddDays(30))
+                                {
+                                    var daysLeft = record.NextDueDate.Value.DayNumber - today.DayNumber;
+                                    <span class="badge rounded-pill text-bg-warning text-dark">
+                                        @(daysLeft == 0 ? "Bugün" : $"{daysLeft} gün kaldı")
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="badge rounded-pill text-bg-success">Planlandı</span>
+                                }
+                            </td>
+                            <td class="small text-muted">@(record.RecordedByName ?? "Klinik Hekimi")</td>
+                            <td class="small text-muted" style="max-width: 240px;">
+                                @(string.IsNullOrWhiteSpace(record.Notes) ? "—" : record.Notes)
+                            </td>
+                            <td class="text-end pe-4">
+                                <div class="d-inline-flex gap-1">
+                                    <a asp-area="Vet" asp-controller="Vaccinations" asp-action="Edit" asp-route-id="@record.Id"
+                                       class="btn btn-sm btn-outline-primary rounded-2" title="Düzenle">
+                                        <i class="bi bi-pencil-square"></i>
+                                    </a>
+                                    <button type="button"
+                                            class="btn btn-sm btn-outline-danger rounded-2"
+                                            title="Sil"
+                                            data-bs-toggle="modal"
+                                            data-bs-target="#deleteVaccinationModal"
+                                            data-record-id="@record.Id"
+                                            data-record-name="@($"{record.VaccineName} ({record.AdministeredDate:dd.MM.yyyy})")">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+<!-- Silme Onay Modalı -->
+<div class="modal fade" id="deleteVaccinationModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow rounded-4">
+            <div class="modal-header border-bottom-0 pb-0">
+                <h5 class="modal-title fw-bold text-danger">
+                    <i class="bi bi-exclamation-triangle me-2"></i>Aşı Kaydını Sil
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
+            </div>
+            <div class="modal-body">
+                <p class="small mb-0">
+                    <strong id="deleteVaccinationLabel"></strong> aşı kaydını kalıcı olarak silmek istediğinize emin misiniz?
+                </p>
+            </div>
+            <div class="modal-footer border-top-0 pt-0">
+                <button type="button" class="btn btn-vet-outline btn-sm" data-bs-dismiss="modal">Vazgeç</button>
+                <form id="deleteVaccinationForm" asp-area="Vet" asp-controller="Vaccinations" asp-action="Delete" method="post" class="d-inline">
+                    <button type="submit" class="btn btn-danger btn-sm px-3 fw-semibold">
+                        <i class="bi bi-trash me-1"></i>Evet, Sil
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        const deleteModal = document.getElementById('deleteVaccinationModal');
+        if (deleteModal) {
+            deleteModal.addEventListener('show.bs.modal', function (event) {
+                const trigger = event.relatedTarget;
+                const id = trigger.getAttribute('data-record-id');
+                const label = trigger.getAttribute('data-record-name');
+                document.getElementById('deleteVaccinationLabel').textContent = label;
+                document.getElementById('deleteVaccinationForm').action = '/Vet/Vaccinations/Delete/' + id;
+            });
+        }
+    </script>
+}

@@ -1,0 +1,201 @@
+@using VetApp.Models.ViewModels.Pets
+@model VetPatientsIndexViewModel
+@{
+    ViewData["Title"] = "Hastalar & Aşı Takibi";
+    var today = ClinicTimeHelper.Today;
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <span class="vet-section-eyebrow mb-1">Veteriner Paneli</span>
+        <h2 class="vet-section-title mb-0">Hastalar &amp; Aşı Yönetimi</h2>
+    </div>
+    <a asp-area="Vet" asp-controller="Appointments" asp-action="Index" class="btn btn-vet-outline btn-sm px-3 py-2">
+        <i class="bi bi-calendar2-week me-1"></i>Randevularıma Dön
+    </a>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3">
+        <div class="vet-card p-3 d-flex align-items-center gap-3 h-100">
+            <div class="vet-icon-box">
+                <i class="bi bi-heart-pulse"></i>
+            </div>
+            <div>
+                <div class="small text-muted">Aktif Hasta</div>
+                <div class="fw-bold fs-5">@Model.TotalActivePatients</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="vet-card p-3 d-flex align-items-center gap-3 h-100">
+            <div class="vet-icon-box" style="background-color: var(--vet-success-soft); color: var(--vet-success);">
+                <i class="bi bi-clipboard2-check"></i>
+            </div>
+            <div>
+                <div class="small text-muted">Toplam Aşı Kaydı</div>
+                <div class="fw-bold fs-5">@Model.TotalVaccinationRecords</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="vet-card p-3 d-flex align-items-center gap-3 h-100">
+            <div class="vet-icon-box accent">
+                <i class="bi bi-bell"></i>
+            </div>
+            <div>
+                <div class="small text-muted">Yaklaşan (30 Gün)</div>
+                <div class="fw-bold fs-5">@Model.UpcomingWithin30DaysCount</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="vet-card p-3 d-flex align-items-center gap-3 h-100">
+            <div class="vet-icon-box" style="background-color: #FDECEC; color: #C0392B;">
+                <i class="bi bi-exclamation-triangle"></i>
+            </div>
+            <div>
+                <div class="small text-muted">Süresi Geçen Doz</div>
+                <div class="fw-bold fs-5">@Model.OverdueCount</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Arama & Filtreleme -->
+<div class="vet-card p-3 mb-4">
+    <form method="get" asp-area="Vet" asp-controller="Vaccinations" asp-action="Index" class="row g-2 align-items-end">
+        <div class="col-md-4">
+            <label for="search" class="form-label small fw-semibold text-muted mb-1">Hasta veya Sahip Ara</label>
+            <input type="text" id="search" name="search" value="@Model.Search" class="form-control"
+                   placeholder="Örn: Bonbon, Paşa, Kayra..." />
+        </div>
+        <div class="col-sm-6 col-md-3">
+            <label for="speciesId" class="form-label small fw-semibold text-muted mb-1">Hayvan Türü</label>
+            <select id="speciesId" name="speciesId" class="form-select">
+                <option value="">Tüm Türler</option>
+                @foreach (var sp in Model.SpeciesOptions)
+                {
+                    <option value="@sp.Id" selected="@(Model.SpeciesId == sp.Id)">@sp.Name</option>
+                }
+            </select>
+        </div>
+        <div class="col-sm-6 col-md-3">
+            <label for="dueFilter" class="form-label small fw-semibold text-muted mb-1">Aşı Takvimi Durumu</label>
+            <select id="dueFilter" name="dueFilter" class="form-select">
+                <option value="">Tümü</option>
+                <option value="upcoming" selected="@(Model.DueFilter == "upcoming")">Yaklaşan Dozu Olanlar (30 Gün)</option>
+                <option value="overdue" selected="@(Model.DueFilter == "overdue")">Süresi Geçmiş Dozu Olanlar</option>
+            </select>
+        </div>
+        <div class="col-md-2 d-flex gap-2">
+            <button type="submit" class="btn btn-vet-primary btn-sm flex-fill py-2">
+                <i class="bi bi-funnel me-1"></i>Filtrele
+            </button>
+            @if (Model.HasActiveFilter)
+            {
+                <a asp-area="Vet" asp-controller="Vaccinations" asp-action="Index"
+                   class="btn btn-vet-outline btn-sm py-2 px-3" title="Filtreleri Temizle">
+                    <i class="bi bi-x-lg"></i>
+                </a>
+            }
+        </div>
+    </form>
+</div>
+
+<div class="vet-card overflow-hidden">
+    @if (Model.Patients.Count == 0)
+    {
+        <div class="p-5 text-center text-muted">
+            <i class="bi bi-search fs-1 d-block mb-2 opacity-50"></i>
+            Arama kriterlerinize uygun aktif hasta bulunamadı.
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr class="small text-muted">
+                        <th class="ps-4">Hasta</th>
+                        <th>Tür</th>
+                        <th>Hayvan Sahibi</th>
+                        <th class="text-center">Aşı Kaydı</th>
+                        <th>Takvim Durumu</th>
+                        <th class="text-end pe-4">İşlemler</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var pet in Model.Patients)
+                    {
+                        <tr>
+                            <td class="ps-4">
+                                <div class="d-flex align-items-center gap-3">
+                                    @if (!string.IsNullOrWhiteSpace(pet.PhotoPath))
+                                    {
+                                        <img src="@pet.PhotoPath" alt="@pet.PetName"
+                                             class="rounded-3 object-fit-cover flex-shrink-0 border"
+                                             style="width: 44px; height: 44px;" />
+                                    }
+                                    else
+                                    {
+                                        <div class="vet-doctor-avatar" style="width: 44px; height: 44px; font-size: 1rem;">
+                                            <i class="bi bi-heart-fill"></i>
+                                        </div>
+                                    }
+                                    <div>
+                                        <div class="fw-bold">@pet.PetName</div>
+                                        <small class="text-muted">
+                                            @pet.Breed · @PetDisplayHelper.FormatAge(pet.BirthDate) · @pet.WeightKg.ToString("0.##") kg
+                                        </small>
+                                    </div>
+                                </div>
+                            </td>
+                            <td>
+                                <span class="vet-specialty-pill">@pet.SpeciesName</span>
+                            </td>
+                            <td class="small">
+                                <div class="fw-semibold">@pet.OwnerName</div>
+                                <div class="text-muted">@(pet.OwnerPhone ?? "—")</div>
+                            </td>
+                            <td class="text-center">
+                                <span class="badge rounded-pill bg-primary-subtle text-primary px-3">@pet.VaccinationCount</span>
+                            </td>
+                            <td class="small">
+                                @if (pet.OverdueDueDate is DateOnly overdueDate)
+                                {
+                                    <span class="badge rounded-pill text-bg-danger me-1">Süresi Geçti</span>
+                                    <span class="text-muted">@pet.OverdueVaccineName (@overdueDate.ToString("dd.MM.yyyy"))</span>
+                                }
+                                else if (pet.UpcomingDueDate is DateOnly upcomingDate)
+                                {
+                                    var isSoon = upcomingDate <= today.AddDays(30);
+                                    <span class="badge rounded-pill @(isSoon ? "text-bg-warning text-dark" : "text-bg-success") me-1">
+                                        @upcomingDate.ToString("dd.MM.yyyy")
+                                    </span>
+                                    <span class="text-muted">@pet.UpcomingVaccineName</span>
+                                }
+                                else
+                                {
+                                    <span class="text-muted">Planlı tekrar doz yok</span>
+                                }
+                            </td>
+                            <td class="text-end pe-4">
+                                <div class="d-inline-flex gap-1">
+                                    <a asp-area="Vet" asp-controller="Vaccinations" asp-action="Pet" asp-route-id="@pet.PetId"
+                                       class="btn btn-vet-outline btn-sm px-3">
+                                        <i class="bi bi-clipboard2-pulse me-1"></i>Aşılar
+                                    </a>
+                                    <a asp-area="Vet" asp-controller="Vaccinations" asp-action="Create" asp-route-petId="@pet.PetId"
+                                       class="btn btn-vet-primary btn-sm px-2" title="Yeni Aşı Ekle">
+                                        <i class="bi bi-plus-lg"></i>
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

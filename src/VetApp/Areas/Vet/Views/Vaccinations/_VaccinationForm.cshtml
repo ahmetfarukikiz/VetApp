@@ -1,0 +1,57 @@
+@model VaccinationFormViewModel
+@{
+    var maxAdministeredDate = ClinicTimeHelper.Today.ToString("yyyy-MM-dd");
+    var minAdministeredDate = Model.PetBirthDate.ToString("yyyy-MM-dd");
+}
+
+<div class="p-3 rounded-3 bg-light border mb-4 d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <div>
+        <span class="vet-specialty-pill me-2">@Model.PetSpecies</span>
+        <strong>@Model.PetName</strong>
+        <span class="text-muted small ms-2">· Sahibi: @Model.OwnerName</span>
+    </div>
+    <small class="text-muted">Doğum Tarihi: @Model.PetBirthDate.ToString("dd.MM.yyyy")</small>
+</div>
+
+<div asp-validation-summary="ModelOnly" class="alert alert-danger rounded-3 small mb-4"></div>
+
+<div class="mb-3">
+    <label asp-for="VaccineName" class="form-label fw-semibold"></label>
+    <input asp-for="VaccineName" class="form-control" list="commonVaccinesList" placeholder="Örn: Kuduz Aşısı, Karma Aşı (FVRCP)..." />
+    <datalist id="commonVaccinesList">
+        <option value="Kuduz Aşısı"></option>
+        <option value="Karma Aşı (FVRCP)"></option>
+        <option value="Karma Aşı (DHPPi)"></option>
+        <option value="Lösemi Aşısı (FeLV)"></option>
+        <option value="Bronşin (Kennel Cough)"></option>
+        <option value="İç-Dış Parazit Uygulaması"></option>
+        <option value="Avian Polyomavirus Aşısı"></option>
+        <option value="Dış Parazit ve Akar Koruma Uygulaması"></option>
+    </datalist>
+    <span asp-validation-for="VaccineName" class="text-danger small"></span>
+</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-md-6">
+        <label asp-for="AdministeredDate" class="form-label fw-semibold"></label>
+        <input asp-for="AdministeredDate" type="date" min="@minAdministeredDate" max="@maxAdministeredDate"
+               value="@Model.AdministeredDate.ToString("yyyy-MM-dd")" class="form-control" />
+        <span asp-validation-for="AdministeredDate" class="text-danger small"></span>
+    </div>
+
+    <div class="col-md-6">
+        <label asp-for="NextDueDate" class="form-label fw-semibold"></label>
+        <input asp-for="NextDueDate" type="date"
+               value="@(Model.NextDueDate.HasValue ? Model.NextDueDate.Value.ToString("yyyy-MM-dd") : "")"
+               class="form-control" />
+        <small class="text-muted">Tek doz aşı ise boş bırakabilirsiniz.</small>
+        <span asp-validation-for="NextDueDate" class="text-danger small d-block"></span>
+    </div>
+</div>
+
+<div class="mb-4">
+    <label asp-for="Notes" class="form-label fw-semibold"></label>
+    <textarea asp-for="Notes" rows="3" class="form-control"
+              placeholder="Aşı markası, doz bilgisi, gözlenen tepki veya sonraki kontrol notu..."></textarea>
+    <span asp-validation-for="Notes" class="text-danger small"></span>
+</div>

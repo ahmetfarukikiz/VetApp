@@ -219,9 +219,9 @@
                                asp-area="Vet" asp-controller="Appointments" asp-action="Index">
                                 <span><i class="bi bi-calendar2-week me-2"></i>Randevularım</span>
                             </a>
-                            <a class="vet-panel-link disabled-soon" href="#" aria-disabled="true">
+                            <a class="vet-panel-link @SidebarActive("Vet", "Vaccinations")"
+                               asp-area="Vet" asp-controller="Vaccinations" asp-action="Index">
                                 <span><i class="bi bi-clipboard2-pulse me-2"></i>Hastalar &amp; Aşılar</span>
-                                <span class="badge bg-secondary-subtle text-secondary rounded-pill">Modül 11</span>
                             </a>
 
                             <p class="vet-sidebar-heading mt-3">Hekim Profili</p>
