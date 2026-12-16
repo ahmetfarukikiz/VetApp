@@ -722,7 +722,7 @@ public class AppointmentService
         var currentTime = ClinicTimeHelper.CurrentTime;
         if (!AppointmentStatusHelper.CanVetMarkNoShow(appointment.Status, appointment.AppointmentDate, appointment.EndTime, today, currentTime))
             return ServiceResult.Fail(
-                $"Randevu bitiş saati ({appointment.AppointmentDate:dd.MM.yyyy} {appointment.EndTime:HH\\:mm}) geçmeden 'Gelmedi (No-Show)' olarak işaretlenemez.");
+                $"Randevu bitiş saati ({appointment.AppointmentDate:dd.MM.yyyy} {appointment.EndTime:HH\\:mm}) geçmeden gelmedi olarak işaretlenemez.");
 
         appointment.Status = AppointmentStatus.NoShow;
         appointment.StatusReason = string.IsNullOrWhiteSpace(reason)

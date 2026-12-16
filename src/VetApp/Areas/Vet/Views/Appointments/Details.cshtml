@@ -196,7 +196,7 @@
                         <div class="fw-semibold small mb-1">Randevu Başlangıç Saati Bekleniyor</div>
                         <small>
                             Muayene tamamlama ve not girişi <strong>@Model.AppointmentDate.ToString("dd.MM.yyyy") @Model.StartTime.ToString("HH:mm")</strong>
-                            itibarıyla, "Gelmedi (No-Show)" işlemi ise bitiş saati (<strong>@Model.EndTime.ToString("HH:mm")</strong>) geçtikten sonra aktifleşir.
+                            itibarıyla, "Gelmedi" işlemi ise bitiş saati (<strong>@Model.EndTime.ToString("HH:mm")</strong>) geçtikten sonra aktifleşir.
                         </small>
                     </div>
                 }
@@ -208,7 +208,6 @@
                             <label for="detailExamNotes" class="form-label fw-semibold small">Muayene Notu (Zorunlu)</label>
                             <textarea id="detailExamNotes" name="examinationNotes" rows="5" minlength="5" maxlength="2000" required
                                       class="form-control" placeholder="Muayene bulguları, tedavi ve önerileri giriniz..."></textarea>
-                            <small class="text-muted">Tamamlanan randevular Net Ciro hesabına dahil edilir.</small>
                         </div>
                         <button type="submit" class="btn btn-vet-primary w-100 py-2">
                             <i class="bi bi-journal-check me-2"></i>Tamamla &amp; Muayene Notunu Kaydet
@@ -218,8 +217,7 @@
                     <div class="pt-3 border-top">
                         @if (canMarkNoShow)
                         {
-                            <form asp-area="Vet" asp-controller="Appointments" asp-action="MarkNoShow" asp-route-id="@Model.Id" method="post"
-                                  onsubmit="return confirm('Bu randevuyu Gelmedi (No-Show) olarak kapatmak istediğinize emin misiniz? Net Ciro hesabına eklenmeyecektir.');">
+                            <form asp-area="Vet" asp-controller="Appointments" asp-action="MarkNoShow" asp-route-id="@Model.Id" method="post">
                                 <input type="hidden" name="returnTo" value="details" />
                                 <div class="mb-2">
                                     <label for="detailNoShowReason" class="form-label small fw-semibold">Gelmedi Açıklaması (İsteğe Bağlı)</label>
@@ -227,7 +225,7 @@
                                            placeholder="Örn: Hasta randevu saatinde gelmedi." />
                                 </div>
                                 <button type="submit" class="btn btn-outline-dark w-100 btn-sm fw-semibold">
-                                    <i class="bi bi-person-x me-1"></i>Gelmedi (No-Show) Olarak Kapat
+                                    <i class="bi bi-person-x me-1"></i>Gelmedi Olarak İşaretle
                                 </button>
                             </form>
                         }
@@ -235,7 +233,7 @@
                         {
                             <div class="small text-muted text-center">
                                 <i class="bi bi-info-circle me-1"></i>
-                                "Gelmedi (No-Show)" işlemi randevu bitiş saati (@Model.EndTime.ToString("HH:mm")) geçtikten sonra açılır.
+                                "Gelmedi" işlemi randevu bitiş saati (@Model.EndTime.ToString("HH:mm")) geçtikten sonra açılır.
                             </div>
                         }
                     </div>
@@ -243,13 +241,12 @@
             }
             else if (Model.Status == AppointmentStatus.Completed)
             {
-                <div class="p-3 rounded-3 mb-3" style="background-color: var(--vet-success-soft); border: 1px solid rgba(43, 138, 110, 0.25);">
+                <div class="p-3 rounded-3" style="background-color: var(--vet-success-soft); border: 1px solid rgba(43, 138, 110, 0.25);">
                     <div class="small fw-semibold text-success mb-1">
                         <i class="bi bi-check-circle-fill me-1"></i>Kaydedilen Muayene Notu
                     </div>
                     <p class="small mb-0" style="white-space: pre-line;">@(Model.ExaminationNotes ?? "Not girilmemiş.")</p>
                 </div>
-                <small class="text-muted">Bu randevu tamamlandı ve klinik Net Ciro toplamına dahil edildi.</small>
             }
             else
             {

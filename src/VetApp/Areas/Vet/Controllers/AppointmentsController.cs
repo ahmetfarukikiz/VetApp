@@ -73,7 +73,7 @@ public class AppointmentsController : Controller
     {
         var result = await _appointmentService.MarkNoShowByVetAsync(id, GetCurrentUserId(), reason);
         TempData[result.Succeeded ? "InfoMessage" : "ErrorMessage"] =
-            result.Succeeded ? "Randevu 'Gelmedi (No-Show)' olarak kapatıldı." : result.ErrorMessage;
+            result.Succeeded ? "Randevu gelmedi olarak işaretlendi." : result.ErrorMessage;
 
         return RedirectAfterAction(id, returnTo);
     }
