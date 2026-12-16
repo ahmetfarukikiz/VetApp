@@ -531,6 +531,9 @@ public class AppointmentService
     {
         await ExpirePastPendingAppointmentsAsync();
 
+        var today = ClinicTimeHelper.Today;
+        var currentTime = ClinicTimeHelper.CurrentTime;
+
         var all = await _db.Appointments
             .AsNoTracking()
             .Where(a => a.VeterinarianProfile.UserId == vetUserId)
@@ -555,15 +558,22 @@ public class AppointmentService
                 a.CreatedAtUtc))
             .ToListAsync();
 
-        var pending = all
-            .Where(a => a.Status == AppointmentStatus.Pending)
-            .OrderBy(a => a.AppointmentDate)
-            .ThenBy(a => a.StartTime)
-            .ToList();
+        // Öncelik sırası: 0 = Sonuçlandırılmayı bekleyenler, 1 = Onay bekleyenler, 2 = Devam eden / yaklaşan onaylılar
+        int GetActivePriority(VetAppointmentListItemViewModel a)
+        {
+            if (AppointmentStatusHelper.IsAwaitingOutcome(a.Status, a.AppointmentDate, a.EndTime, today, currentTime))
+                return 0;
 
-        var approved = all
-            .Where(a => a.Status == AppointmentStatus.Approved)
-            .OrderBy(a => a.AppointmentDate)
+            if (a.Status == AppointmentStatus.Pending)
+                return 1;
+
+            return 2;
+        }
+
+        var active = all
+            .Where(a => AppointmentStatusHelper.IsActiveStatus(a.Status))
+            .OrderBy(GetActivePriority)
+            .ThenBy(a => a.AppointmentDate)
             .ThenBy(a => a.StartTime)
             .ToList();
 
@@ -573,7 +583,7 @@ public class AppointmentService
             .ThenByDescending(a => a.StartTime)
             .ToList();
 
-        return new VetAppointmentsPageViewModel(pending, approved, past);
+        return new VetAppointmentsPageViewModel(active, past);
     }
 
     public async Task<VetAppointmentDetailsViewModel?> GetVetAppointmentDetailsAsync(int appointmentId, string vetUserId)

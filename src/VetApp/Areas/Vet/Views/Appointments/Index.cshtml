@@ -3,14 +3,13 @@
     ViewData["Title"] = "Randevularım";
     var today = ClinicTimeHelper.Today;
     var currentTime = ClinicTimeHelper.CurrentTime;
-    var awaitingCount = Model.ApprovedAppointments.Count(a =>
-        AppointmentStatusHelper.IsAwaitingOutcome(a.Status, a.AppointmentDate, a.EndTime, today, currentTime));
 
-    var defaultTab = Model.PendingAppointments.Count > 0
-        ? "pending"
-        : Model.ApprovedAppointments.Count > 0
-            ? "approved"
-            : "past";
+    var awaitingCount = Model.ActiveAppointments.Count(a =>
+        AppointmentStatusHelper.IsAwaitingOutcome(a.Status, a.AppointmentDate, a.EndTime, today, currentTime));
+    var pendingCount = Model.ActiveAppointments.Count(a => a.Status == AppointmentStatus.Pending);
+    var upcomingApprovedCount = Model.ActiveAppointments.Count(a =>
+        a.Status == AppointmentStatus.Approved &&
+        !AppointmentStatusHelper.IsAwaitingOutcome(a.Status, a.AppointmentDate, a.EndTime, today, currentTime));
 }
 
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
@@ -25,43 +24,35 @@
 
 <div class="row g-3 mb-4">
     <div class="col-sm-4">
-        <div class="vet-card p-3 d-flex align-items-center gap-3 h-100">
+        <div class="vet-card p-3 d-flex align-items-center gap-3 h-100 @(awaitingCount > 0 ? "border-warning" : "")">
             <div class="vet-icon-box accent">
-                <i class="bi bi-hourglass-split"></i>
+                <i class="bi bi-clipboard2-check"></i>
             </div>
             <div>
-                <div class="small text-muted">Onay Bekleyen</div>
-                <div class="fw-bold fs-5">@Model.PendingAppointments.Count</div>
+                <div class="small text-muted">Sonuç Bekleyen</div>
+                <div class="fw-bold fs-5">@awaitingCount</div>
             </div>
         </div>
     </div>
     <div class="col-sm-4">
         <div class="vet-card p-3 d-flex align-items-center gap-3 h-100">
             <div class="vet-icon-box">
-                <i class="bi bi-calendar2-check"></i>
+                <i class="bi bi-hourglass-split"></i>
             </div>
             <div>
-                <div class="small text-muted">Onaylı Randevular</div>
-                <div class="fw-bold fs-5">
-                    @Model.ApprovedAppointments.Count
-                    @if (awaitingCount > 0)
-                    {
-                        <span class="badge bg-warning-subtle text-dark border border-warning ms-1" style="font-size: 0.72rem;">
-                            @awaitingCount sonuç bekliyor
-                        </span>
-                    }
-                </div>
+                <div class="small text-muted">Onay Bekleyen</div>
+                <div class="fw-bold fs-5">@pendingCount</div>
             </div>
         </div>
     </div>
     <div class="col-sm-4">
         <div class="vet-card p-3 d-flex align-items-center gap-3 h-100">
             <div class="vet-icon-box" style="background-color: var(--vet-success-soft); color: var(--vet-success);">
-                <i class="bi bi-check2-all"></i>
+                <i class="bi bi-calendar2-check"></i>
             </div>
             <div>
-                <div class="small text-muted">Geçmiş / Sonuçlanan</div>
-                <div class="fw-bold fs-5">@Model.PastAppointments.Count</div>
+                <div class="small text-muted">Yaklaşan Onaylı</div>
+                <div class="fw-bold fs-5">@upcomingApprovedCount</div>
             </div>
         </div>
     </div>
@@ -69,21 +60,14 @@
 
 <ul class="nav nav-pills gap-2 mb-4" id="vetAppointmentsTab" role="tablist">
     <li class="nav-item" role="presentation">
-        <button class="nav-link @(defaultTab == "pending" ? "active" : "") fw-semibold px-4 rounded-pill"
-                id="pending-tab" data-bs-toggle="pill" data-bs-target="#pending-pane" type="button" role="tab">
-            <i class="bi bi-hourglass-split me-1"></i>Onay Bekleyenler
-            <span class="badge rounded-pill bg-warning-subtle text-dark ms-1">@Model.PendingAppointments.Count</span>
+        <button class="nav-link active fw-semibold px-4 rounded-pill"
+                id="active-tab" data-bs-toggle="pill" data-bs-target="#active-pane" type="button" role="tab">
+            <i class="bi bi-calendar-check me-1"></i>Aktif Randevular
+            <span class="badge rounded-pill bg-white text-primary ms-1">@Model.ActiveAppointments.Count</span>
         </button>
     </li>
     <li class="nav-item" role="presentation">
-        <button class="nav-link @(defaultTab == "approved" ? "active" : "") fw-semibold px-4 rounded-pill"
-                id="approved-tab" data-bs-toggle="pill" data-bs-target="#approved-pane" type="button" role="tab">
-            <i class="bi bi-calendar-check me-1"></i>Onaylı &amp; Sonuç Bekleyenler
-            <span class="badge rounded-pill bg-primary-subtle text-primary ms-1">@Model.ApprovedAppointments.Count</span>
-        </button>
-    </li>
-    <li class="nav-item" role="presentation">
-        <button class="nav-link @(defaultTab == "past" ? "active" : "") fw-semibold px-4 rounded-pill"
+        <button class="nav-link fw-semibold px-4 rounded-pill"
                 id="past-tab" data-bs-toggle="pill" data-bs-target="#past-pane" type="button" role="tab">
             <i class="bi bi-clock-history me-1"></i>Geçmiş Randevular
             <span class="badge rounded-pill bg-secondary-subtle text-secondary ms-1">@Model.PastAppointments.Count</span>
@@ -92,104 +76,35 @@
 </ul>
 
 <div class="tab-content" id="vetAppointmentsTabContent">
-    <!-- 1. Onay Bekleyenler -->
-    <div class="tab-pane fade @(defaultTab == "pending" ? "show active" : "")" id="pending-pane" role="tabpanel">
-        @if (Model.PendingAppointments.Count == 0)
+    <!-- 1. Aktif Randevular (Sonuç Bekleyen + Onay Bekleyen + Yaklaşan Onaylı) -->
+    <div class="tab-pane fade show active" id="active-pane" role="tabpanel">
+        @if (Model.ActiveAppointments.Count == 0)
         {
             <div class="vet-card p-5 text-center text-muted">
                 <i class="bi bi-check-circle fs-1 d-block mb-2 opacity-50"></i>
-                Onay bekleyen yeni randevu talebiniz bulunmuyor.
+                Şu anda aktif veya işlem bekleyen randevunuz bulunmuyor.
             </div>
         }
         else
         {
-            <div class="row g-4">
-                @foreach (var item in Model.PendingAppointments)
-                {
-                    <div class="col-lg-6">
-                        <div class="vet-card p-4 h-100 d-flex flex-column justify-content-between">
-                            <div>
-                                <div class="d-flex justify-content-between align-items-start gap-2 mb-3">
-                                    <div>
-                                        <span class="badge rounded-pill @AppointmentStatusHelper.GetBadgeCss(item.Status) mb-2">
-                                            @AppointmentStatusHelper.GetLabel(item.Status)
-                                        </span>
-                                        <h5 class="fw-bold mb-0">@item.ServiceName</h5>
-                                        <small class="text-muted">
-                                            @item.AppointmentDate.ToString("dd.MM.yyyy") (@TurkishDayHelper.GetDayName(item.AppointmentDate.DayOfWeek))
-                                            · @item.StartTime.ToString("HH:mm")–@item.EndTime.ToString("HH:mm")
-                                        </small>
-                                    </div>
-                                    <span class="vet-price-badge flex-shrink-0">@item.Price.ToString("N0") ₺</span>
-                                </div>
-
-                                <div class="row g-2 mb-3">
-                                    <div class="col-6">
-                                        <div class="p-2 rounded-3 bg-light small">
-                                            <div class="text-muted" style="font-size: 0.74rem;">Hasta</div>
-                                            <div class="fw-semibold text-truncate">@item.PetName (@item.PetSpecies)</div>
-                                            <div class="text-muted text-truncate" style="font-size: 0.75rem;">@item.PetBreed</div>
-                                        </div>
-                                    </div>
-                                    <div class="col-6">
-                                        <div class="p-2 rounded-3 bg-light small">
-                                            <div class="text-muted" style="font-size: 0.74rem;">Hayvan Sahibi</div>
-                                            <div class="fw-semibold text-truncate">@item.OwnerName</div>
-                                            <div class="text-muted text-truncate" style="font-size: 0.75rem;">@(item.OwnerPhone ?? "—")</div>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                @if (!string.IsNullOrWhiteSpace(item.OwnerNotes))
-                                {
-                                    <p class="small text-muted mb-3">
-                                        <i class="bi bi-chat-left-text me-1"></i>@item.OwnerNotes
-                                    </p>
-                                }
-                            </div>
-
-                            <div class="pt-3 border-top d-flex flex-wrap justify-content-between align-items-center gap-2">
-                                <a asp-area="Vet" asp-controller="Appointments" asp-action="Details" asp-route-id="@item.Id"
-                                   class="btn btn-vet-outline btn-sm px-3">
-                                    <i class="bi bi-eye me-1"></i>Detay
-                                </a>
-                                <div class="d-flex gap-2">
-                                    <button type="button"
-                                            class="btn btn-outline-danger btn-sm px-3"
-                                            data-bs-toggle="modal"
-                                            data-bs-target="#vetRejectModal"
-                                            data-appointment-id="@item.Id"
-                                            data-appointment-summary="@($"{item.PetName} — {item.ServiceName} ({item.AppointmentDate:dd.MM.yyyy} {item.StartTime:HH\\:mm})")">
-                                        <i class="bi bi-x-lg me-1"></i>Reddet
-                                    </button>
-                                    <form asp-area="Vet" asp-controller="Appointments" asp-action="Approve" asp-route-id="@item.Id"
-                                          method="post" class="d-inline">
-                                        <button type="submit" class="btn btn-success btn-sm px-3 fw-semibold">
-                                            <i class="bi bi-check-lg me-1"></i>Onayla
-                                        </button>
-                                    </form>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                }
+            <!-- Anlık Hızlı Filtre Pill'leri -->
+            <div class="d-flex flex-wrap align-items-center gap-2 mb-4" id="vetQuickFilterBar">
+                <button type="button" class="btn btn-sm btn-vet-primary rounded-pill px-3" data-vet-filter="all">
+                    Tümü (@Model.ActiveAppointments.Count)
+                </button>
+                <button type="button" class="btn btn-sm btn-vet-outline rounded-pill px-3" data-vet-filter="awaiting">
+                    Sonuç Bekleyen (@awaitingCount)
+                </button>
+                <button type="button" class="btn btn-sm btn-vet-outline rounded-pill px-3" data-vet-filter="pending">
+                    Onay Bekleyen (@pendingCount)
+                </button>
+                <button type="button" class="btn btn-sm btn-vet-outline rounded-pill px-3" data-vet-filter="approved">
+                    Yaklaşan Onaylı (@upcomingApprovedCount)
+                </button>
             </div>
-        }
-    </div>
 
-    <!-- 2. Onaylı & Sonuç Bekleyenler -->
-    <div class="tab-pane fade @(defaultTab == "approved" ? "show active" : "")" id="approved-pane" role="tabpanel">
-        @if (Model.ApprovedAppointments.Count == 0)
-        {
-            <div class="vet-card p-5 text-center text-muted">
-                <i class="bi bi-calendar2-check fs-1 d-block mb-2 opacity-50"></i>
-                Onaylanmış veya sonuçlandırılmayı bekleyen randevunuz yok.
-            </div>
-        }
-        else
-        {
-            <div class="row g-4">
-                @foreach (var item in Model.ApprovedAppointments)
+            <div class="row g-4" id="vetActiveCardsGrid">
+                @foreach (var item in Model.ActiveAppointments)
                 {
                     var isAwaiting = AppointmentStatusHelper.IsAwaitingOutcome(item.Status, item.AppointmentDate, item.EndTime, today, currentTime);
                     var canComplete = AppointmentStatusHelper.CanVetComplete(item.Status, item.AppointmentDate, item.StartTime, today, currentTime);
@@ -197,7 +112,13 @@
                     var badgeCss = AppointmentStatusHelper.GetDisplayBadgeCss(item.Status, item.AppointmentDate, item.StartTime, item.EndTime, today, currentTime);
                     var badgeLabel = AppointmentStatusHelper.GetDisplayLabel(item.Status, item.AppointmentDate, item.StartTime, item.EndTime, today, currentTime);
 
-                    <div class="col-lg-6">
+                    var filterGroup = isAwaiting
+                        ? "awaiting"
+                        : item.Status == AppointmentStatus.Pending
+                            ? "pending"
+                            : "approved";
+
+                    <div class="col-lg-6" data-vet-card-group="@filterGroup">
                         <div class="vet-card p-4 h-100 d-flex flex-column justify-content-between @(isAwaiting ? "border-warning" : "")">
                             <div>
                                 <div class="d-flex justify-content-between align-items-start gap-2 mb-3">
@@ -242,7 +163,27 @@
                                    class="btn btn-vet-outline btn-sm px-3">
                                     <i class="bi bi-eye me-1"></i>Detay
                                 </a>
-                                @if (canComplete || canMarkNoShow)
+
+                                @if (item.Status == AppointmentStatus.Pending)
+                                {
+                                    <div class="d-flex gap-2">
+                                        <button type="button"
+                                                class="btn btn-outline-danger btn-sm px-3"
+                                                data-bs-toggle="modal"
+                                                data-bs-target="#vetRejectModal"
+                                                data-appointment-id="@item.Id"
+                                                data-appointment-summary="@($"{item.PetName} — {item.ServiceName} ({item.AppointmentDate:dd.MM.yyyy} {item.StartTime:HH\\:mm})")">
+                                            <i class="bi bi-x-lg me-1"></i>Reddet
+                                        </button>
+                                        <form asp-area="Vet" asp-controller="Appointments" asp-action="Approve" asp-route-id="@item.Id"
+                                              method="post" class="d-inline">
+                                            <button type="submit" class="btn btn-success btn-sm px-3 fw-semibold">
+                                                <i class="bi bi-check-lg me-1"></i>Onayla
+                                            </button>
+                                        </form>
+                                    </div>
+                                }
+                                else if (canComplete || canMarkNoShow)
                                 {
                                     <div class="d-flex flex-wrap gap-2">
                                         @if (canMarkNoShow)
@@ -280,11 +221,16 @@
                     </div>
                 }
             </div>
+
+            <div id="vetFilterEmptyState" class="vet-card p-5 text-center text-muted d-none">
+                <i class="bi bi-funnel fs-1 d-block mb-2 opacity-50"></i>
+                Seçili filtreye uygun aktif randevu bulunmuyor.
+            </div>
         }
     </div>
 
-    <!-- 3. Geçmiş Randevular -->
-    <div class="tab-pane fade @(defaultTab == "past" ? "show active" : "")" id="past-pane" role="tabpanel">
+    <!-- 2. Geçmiş Randevular -->
+    <div class="tab-pane fade" id="past-pane" role="tabpanel">
         @if (Model.PastAppointments.Count == 0)
         {
             <div class="vet-card p-5 text-center text-muted">
@@ -464,5 +410,35 @@
         bindAppointmentModal('vetRejectModal', 'vetRejectForm', 'vetRejectSummary', '/Vet/Appointments/Reject/', 'vetRejectReason');
         bindAppointmentModal('vetCompleteModal', 'vetCompleteForm', 'vetCompleteSummary', '/Vet/Appointments/Complete/', 'vetCompleteNotes');
         bindAppointmentModal('vetNoShowModal', 'vetNoShowForm', 'vetNoShowSummary', '/Vet/Appointments/MarkNoShow/', 'vetNoShowReason');
+
+        (function () {
+            const filterButtons = document.querySelectorAll('[data-vet-filter]');
+            const cards = document.querySelectorAll('[data-vet-card-group]');
+            const emptyState = document.getElementById('vetFilterEmptyState');
+            if (!filterButtons.length) return;
+
+            filterButtons.forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    const selected = btn.getAttribute('data-vet-filter');
+
+                    filterButtons.forEach(function (b) {
+                        const isActive = b === btn;
+                        b.classList.toggle('btn-vet-primary', isActive);
+                        b.classList.toggle('btn-vet-outline', !isActive);
+                    });
+
+                    let visibleCount = 0;
+                    cards.forEach(function (card) {
+                        const matches = selected === 'all' || card.getAttribute('data-vet-card-group') === selected;
+                        card.classList.toggle('d-none', !matches);
+                        if (matches) visibleCount++;
+                    });
+
+                    if (emptyState) {
+                        emptyState.classList.toggle('d-none', visibleCount > 0);
+                    }
+                });
+            });
+        })();
     </script>
 }

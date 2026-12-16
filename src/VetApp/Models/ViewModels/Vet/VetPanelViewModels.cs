@@ -97,8 +97,7 @@ public record VetAppointmentListItemViewModel(
     DateTime CreatedAtUtc);
 
 public record VetAppointmentsPageViewModel(
-    List<VetAppointmentListItemViewModel> PendingAppointments,
-    List<VetAppointmentListItemViewModel> ApprovedAppointments,
+    List<VetAppointmentListItemViewModel> ActiveAppointments,
     List<VetAppointmentListItemViewModel> PastAppointments);
 
 public record VetAppointmentVaccinationSummary(
