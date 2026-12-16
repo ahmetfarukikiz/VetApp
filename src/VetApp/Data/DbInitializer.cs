@@ -501,6 +501,16 @@ public static class DbInitializer
             },
             new VaccinationRecord
             {
+                PetId = boz.Id,
+                VaccineName = "Karma Aşı (DHPPi)",
+                AdministeredDate = today.AddMonths(-12).AddDays(-10),
+                NextDueDate = today.AddDays(-10),
+                Notes = "Yıllık tekrar dozu zamanı geçti; en kısa sürede yenilenmesi önerilir.",
+                RecordedByUserId = vetIsmail.UserId,
+                CreatedAtUtc = DateTime.UtcNow
+            },
+            new VaccinationRecord
+            {
                 PetId = pasa.Id,
                 VaccineName = "Avian Polyomavirus Aşısı",
                 AdministeredDate = today.AddMonths(-10),
@@ -521,24 +531,43 @@ public static class DbInitializer
             }
         );
 
-        // Örnek randevular (Geçmiş Completed + Gelecek Approved & Pending)
+        // Örnek randevular (Tüm 6 yaşam döngüsü durumunu ve sonuç bekleyen senaryoları kapsar)
         var muayene = services["Genel Muayene"];
         var disTemizligi = services["Diş Temizliği"];
         var asi = services["Aşı Uygulaması"];
+        var kisirlastirma = services["Kısırlaştırma Operasyonu"];
+        var dermatoloji = services["Dermatolojik Muayene"];
+        var tirasBakim = services["Tıraş ve Bakım"];
         var papaganKontrol = services["Papağan Sağlık Kontrolü ve Tüy Analizi"];
         var papaganGagaBakim = services["Papağan Gaga ve Tırnak Bakımı"];
 
-        var nextIsmailDay = FindNextMatchingDay(today.AddDays(1), [DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday, DayOfWeek.Friday]);
-        var nextGokhanDay = FindNextMatchingDay(today.AddDays(2), [DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday, DayOfWeek.Friday, DayOfWeek.Saturday]);
+        DayOfWeek[] weekdays = [DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday, DayOfWeek.Friday];
+        DayOfWeek[] gokhanDays = [DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday, DayOfWeek.Friday, DayOfWeek.Saturday];
+
+        var nextIsmailDay = FindNextMatchingDay(today.AddDays(9), weekdays);
+        var nextGokhanDay = FindNextMatchingDay(today.AddDays(10), gokhanDays);
+        var nextIsmailPendingDay = FindNextMatchingDay(today.AddDays(12), weekdays);
+
+        var prevIsmailAwaitingDay = FindPreviousMatchingDay(today.AddDays(-1), weekdays);
+        var prevGokhanAwaitingDay = FindPreviousMatchingDay(today.AddDays(-1), gokhanDays);
+
+        var completedIsmailDay = FindPreviousMatchingDay(today.AddDays(-10), weekdays);
+        var completedGokceDay = FindPreviousMatchingDay(today.AddDays(-5), weekdays);
+        var completedGokhanDay = FindPreviousMatchingDay(today.AddDays(-3), gokhanDays);
+
+        var noShowGokceDay = FindPreviousMatchingDay(today.AddDays(-7), weekdays);
+        var rejectedGokceDay = FindPreviousMatchingDay(today.AddDays(-6), weekdays);
+        var cancelledGokhanDay = FindPreviousMatchingDay(today.AddDays(-4), gokhanDays);
 
         db.Appointments.AddRange(
+            // --- 3 Tamamlanmış (Net Ciro başlangıcı: 2.200 ₺) ---
             new Appointment
             {
                 PetId = bonbon.Id,
                 OwnerId = memberKayra.Id,
                 VeterinarianProfileId = vetIsmail.Id,
                 ServiceId = muayene.Id,
-                AppointmentDate = today.AddDays(-10),
+                AppointmentDate = completedIsmailDay,
                 StartTime = new TimeOnly(10, 0),
                 EndTime = new TimeOnly(10, 0).AddMinutes(muayene.DurationMinutes),
                 DurationMinutesAtBooking = muayene.DurationMinutes,
@@ -555,7 +584,7 @@ public static class DbInitializer
                 OwnerId = memberKayra.Id,
                 VeterinarianProfileId = vetGokce.Id,
                 ServiceId = disTemizligi.Id,
-                AppointmentDate = today.AddDays(-5),
+                AppointmentDate = completedGokceDay,
                 StartTime = new TimeOnly(14, 0),
                 EndTime = new TimeOnly(14, 0).AddMinutes(disTemizligi.DurationMinutes),
                 DurationMinutesAtBooking = disTemizligi.DurationMinutes,
@@ -572,7 +601,7 @@ public static class DbInitializer
                 OwnerId = memberLevent.Id,
                 VeterinarianProfileId = vetGokhan.Id,
                 ServiceId = papaganGagaBakim.Id,
-                AppointmentDate = today.AddDays(-3),
+                AppointmentDate = completedGokhanDay,
                 StartTime = new TimeOnly(11, 0),
                 EndTime = new TimeOnly(11, 0).AddMinutes(papaganGagaBakim.DurationMinutes),
                 DurationMinutesAtBooking = papaganGagaBakim.DurationMinutes,
@@ -583,6 +612,40 @@ public static class DbInitializer
                 CreatedAtUtc = DateTime.UtcNow.AddDays(-5),
                 UpdatedAtUtc = DateTime.UtcNow.AddDays(-3)
             },
+            // --- 2 Saati Geçmiş Onaylı (Sonuçlandırılmayı Bekliyor — Canlı Tamamla & No-Show demosu için) ---
+            new Appointment
+            {
+                PetId = boz.Id,
+                OwnerId = memberKayra.Id,
+                VeterinarianProfileId = vetIsmail.Id,
+                ServiceId = tirasBakim.Id,
+                AppointmentDate = prevIsmailAwaitingDay,
+                StartTime = new TimeOnly(14, 0),
+                EndTime = new TimeOnly(14, 0).AddMinutes(tirasBakim.DurationMinutes),
+                DurationMinutesAtBooking = tirasBakim.DurationMinutes,
+                PriceAtBooking = tirasBakim.Price,
+                Status = AppointmentStatus.Approved,
+                OwnerNotes = "Mevsim geçişi tüy bakımı ve tırnak kesimi.",
+                CreatedAtUtc = DateTime.UtcNow.AddDays(-4),
+                UpdatedAtUtc = DateTime.UtcNow.AddDays(-3)
+            },
+            new Appointment
+            {
+                PetId = pasa.Id,
+                OwnerId = memberLevent.Id,
+                VeterinarianProfileId = vetGokhan.Id,
+                ServiceId = dermatoloji.Id,
+                AppointmentDate = prevGokhanAwaitingDay,
+                StartTime = new TimeOnly(15, 0),
+                EndTime = new TimeOnly(15, 0).AddMinutes(dermatoloji.DurationMinutes),
+                DurationMinutesAtBooking = dermatoloji.DurationMinutes,
+                PriceAtBooking = dermatoloji.Price,
+                Status = AppointmentStatus.Approved,
+                OwnerNotes = "Kanat altında hafif tüy seyrelmesi gözlemlendi.",
+                CreatedAtUtc = DateTime.UtcNow.AddDays(-3),
+                UpdatedAtUtc = DateTime.UtcNow.AddDays(-2)
+            },
+            // --- 1 Gelecek Onaylı ---
             new Appointment
             {
                 PetId = bonbon.Id,
@@ -599,6 +662,7 @@ public static class DbInitializer
                 CreatedAtUtc = DateTime.UtcNow.AddDays(-1),
                 UpdatedAtUtc = DateTime.UtcNow
             },
+            // --- 2 Gelecek Onay Bekleyen ---
             new Appointment
             {
                 PetId = mango.Id,
@@ -613,6 +677,73 @@ public static class DbInitializer
                 Status = AppointmentStatus.Pending,
                 OwnerNotes = "Tüy dökümü döneminde genel kontrol ve vitamin değerlendirmesi.",
                 CreatedAtUtc = DateTime.UtcNow
+            },
+            new Appointment
+            {
+                PetId = boz.Id,
+                OwnerId = memberKayra.Id,
+                VeterinarianProfileId = vetIsmail.Id,
+                ServiceId = muayene.Id,
+                AppointmentDate = nextIsmailPendingDay,
+                StartTime = new TimeOnly(15, 0),
+                EndTime = new TimeOnly(15, 0).AddMinutes(muayene.DurationMinutes),
+                DurationMinutesAtBooking = muayene.DurationMinutes,
+                PriceAtBooking = muayene.Price,
+                Status = AppointmentStatus.Pending,
+                OwnerNotes = "Gecikmiş karma aşısı öncesinde genel sağlık kontrolü talebi.",
+                CreatedAtUtc = DateTime.UtcNow
+            },
+            // --- Geçmiş Sonuçlar: NoShow, Rejected, Cancelled (Net Ciro'ya dahil değil) ---
+            new Appointment
+            {
+                PetId = bonbon.Id,
+                OwnerId = memberKayra.Id,
+                VeterinarianProfileId = vetGokce.Id,
+                ServiceId = disTemizligi.Id,
+                AppointmentDate = noShowGokceDay,
+                StartTime = new TimeOnly(11, 0),
+                EndTime = new TimeOnly(11, 0).AddMinutes(disTemizligi.DurationMinutes),
+                DurationMinutesAtBooking = disTemizligi.DurationMinutes,
+                PriceAtBooking = disTemizligi.Price,
+                Status = AppointmentStatus.NoShow,
+                OwnerNotes = "Diş taşı kontrolü.",
+                StatusReason = "Hasta randevu saatinde katılım sağlamadı.",
+                CreatedAtUtc = DateTime.UtcNow.AddDays(-9),
+                UpdatedAtUtc = DateTime.UtcNow.AddDays(-7)
+            },
+            new Appointment
+            {
+                PetId = boz.Id,
+                OwnerId = memberKayra.Id,
+                VeterinarianProfileId = vetGokce.Id,
+                ServiceId = kisirlastirma.Id,
+                AppointmentDate = rejectedGokceDay,
+                StartTime = new TimeOnly(15, 0),
+                EndTime = new TimeOnly(15, 0).AddMinutes(kisirlastirma.DurationMinutes),
+                DurationMinutesAtBooking = kisirlastirma.DurationMinutes,
+                PriceAtBooking = kisirlastirma.Price,
+                Status = AppointmentStatus.Rejected,
+                OwnerNotes = "Kısırlaştırma operasyonu talebi.",
+                StatusReason = "Operasyon öncesi kan tahlili ve genel muayene randevusu önerildi.",
+                CreatedAtUtc = DateTime.UtcNow.AddDays(-8),
+                UpdatedAtUtc = DateTime.UtcNow.AddDays(-7)
+            },
+            new Appointment
+            {
+                PetId = mango.Id,
+                OwnerId = memberLevent.Id,
+                VeterinarianProfileId = vetGokhan.Id,
+                ServiceId = papaganGagaBakim.Id,
+                AppointmentDate = cancelledGokhanDay,
+                StartTime = new TimeOnly(14, 0),
+                EndTime = new TimeOnly(14, 0).AddMinutes(papaganGagaBakim.DurationMinutes),
+                DurationMinutesAtBooking = papaganGagaBakim.DurationMinutes,
+                PriceAtBooking = papaganGagaBakim.Price,
+                Status = AppointmentStatus.Cancelled,
+                OwnerNotes = "Rutin gaga bakımı.",
+                StatusReason = "Randevu hayvan sahibi tarafından iptal edildi.",
+                CreatedAtUtc = DateTime.UtcNow.AddDays(-6),
+                UpdatedAtUtc = DateTime.UtcNow.AddDays(-5)
             }
         );
 
@@ -655,6 +786,17 @@ public static class DbInitializer
         while (!allowedDays.Contains(current.DayOfWeek))
         {
             current = current.AddDays(1);
+        }
+
+        return current;
+    }
+
+    private static DateOnly FindPreviousMatchingDay(DateOnly startDate, DayOfWeek[] allowedDays)
+    {
+        var current = startDate;
+        while (!allowedDays.Contains(current.DayOfWeek))
+        {
+            current = current.AddDays(-1);
         }
 
         return current;
