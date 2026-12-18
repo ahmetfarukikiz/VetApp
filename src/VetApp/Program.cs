@@ -75,10 +75,11 @@ builder.Services.ConfigureApplicationCookie(options =>
     };
 });
 
-// Soft Delete / Şifre değişiminde SecurityStamp değiştiği anda aktif oturumun düşmesi için:
+// Soft Delete / Şifre değişiminde SecurityStamp değiştiğinde aktif oturumun kısa sürede düşmesi için
+// (TimeSpan.Zero her istekte DB sorgusu attığı için 15 sn aralıkla dengelenir):
 builder.Services.Configure<SecurityStampValidatorOptions>(options =>
 {
-    options.ValidationInterval = TimeSpan.Zero;
+    options.ValidationInterval = TimeSpan.FromSeconds(15);
 });
 
 // İş Mantığı Servisleri
@@ -120,6 +121,7 @@ if (!app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+app.UseStaticFiles();
 app.UseRouting();
 
 app.UseAuthentication();
