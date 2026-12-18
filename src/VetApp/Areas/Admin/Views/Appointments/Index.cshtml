@@ -1,0 +1,285 @@
+@model AdminAppointmentsIndexViewModel
+@{
+    ViewData["Title"] = "Tüm Randevular";
+    var today = ClinicTimeHelper.Today;
+    var currentTime = ClinicTimeHelper.CurrentTime;
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <span class="vet-section-eyebrow mb-1">Admin Paneli</span>
+        <h2 class="vet-section-title mb-0">Tüm Klinik Randevuları</h2>
+    </div>
+    <a asp-area="Admin" asp-controller="Home" asp-action="Index" class="btn btn-vet-outline btn-sm px-3 py-2">
+        <i class="bi bi-arrow-left me-1"></i>Yönetim Merkezi
+    </a>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3">
+        <div class="vet-card p-3 d-flex align-items-center gap-3 h-100">
+            <div class="vet-icon-box">
+                <i class="bi bi-calendar-range"></i>
+            </div>
+            <div>
+                <div class="small text-muted">Toplam Randevu</div>
+                <div class="fw-bold fs-5">@Model.TotalCount</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="vet-card p-3 d-flex align-items-center gap-3 h-100">
+            <div class="vet-icon-box accent">
+                <i class="bi bi-hourglass-split"></i>
+            </div>
+            <div>
+                <div class="small text-muted">Onay Bekleyen</div>
+                <div class="fw-bold fs-5">@Model.PendingCount</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="vet-card p-3 d-flex align-items-center gap-3 h-100">
+            <div class="vet-icon-box">
+                <i class="bi bi-calendar-check"></i>
+            </div>
+            <div>
+                <div class="small text-muted">Onaylı</div>
+                <div class="fw-bold fs-5">@Model.ApprovedCount</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="vet-card p-3 d-flex align-items-center gap-3 h-100">
+            <div class="vet-icon-box" style="background-color: var(--vet-success-soft); color: var(--vet-success);">
+                <i class="bi bi-check2-all"></i>
+            </div>
+            <div>
+                <div class="small text-muted">Tamamlanan</div>
+                <div class="fw-bold fs-5">@Model.CompletedCount</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Filtreleme Barı -->
+<div class="vet-card p-3 mb-4">
+    <form method="get" asp-area="Admin" asp-controller="Appointments" asp-action="Index" class="row g-2 align-items-end">
+        <div class="col-md-3">
+            <label for="search" class="form-label small fw-semibold text-muted mb-1">Arama</label>
+            <input type="text" id="search" name="search" value="@Model.Search" class="form-control form-control-sm"
+                   placeholder="Hasta, sahip, hekim veya hizmet..." />
+        </div>
+        <div class="col-6 col-md-2">
+            <label for="status" class="form-label small fw-semibold text-muted mb-1">Durum</label>
+            <select id="status" name="status" class="form-select form-select-sm">
+                <option value="">Tümü</option>
+                @foreach (var st in Enum.GetValues<AppointmentStatus>())
+                {
+                    <option value="@st" selected="@(Model.Status == st)">@AppointmentStatusHelper.GetLabel(st)</option>
+                }
+            </select>
+        </div>
+        <div class="col-6 col-md-2">
+            <label for="veterinarianProfileId" class="form-label small fw-semibold text-muted mb-1">Veteriner</label>
+            <select id="veterinarianProfileId" name="veterinarianProfileId" class="form-select form-select-sm">
+                <option value="">Tüm Hekimler</option>
+                @foreach (var vet in Model.Veterinarians)
+                {
+                    <option value="@vet.ProfileId" selected="@(Model.VeterinarianProfileId == vet.ProfileId)">
+                        @vet.FullName @(vet.IsActive ? "" : "(Pasif)")
+                    </option>
+                }
+            </select>
+        </div>
+        <div class="col-6 col-md-2">
+            <label for="fromDate" class="form-label small fw-semibold text-muted mb-1">Başlangıç</label>
+            <input type="date" id="fromDate" name="fromDate" value="@(Model.FromDate?.ToString("yyyy-MM-dd"))"
+                   class="form-control form-control-sm" />
+        </div>
+        <div class="col-6 col-md-2">
+            <label for="toDate" class="form-label small fw-semibold text-muted mb-1">Bitiş</label>
+            <input type="date" id="toDate" name="toDate" value="@(Model.ToDate?.ToString("yyyy-MM-dd"))"
+                   class="form-control form-control-sm" />
+        </div>
+        <div class="col-md-1 d-flex gap-1">
+            <button type="submit" class="btn btn-vet-primary btn-sm flex-fill" title="Filtrele">
+                <i class="bi bi-funnel"></i>
+            </button>
+            @if (Model.HasActiveFilter)
+            {
+                <a asp-area="Admin" asp-controller="Appointments" asp-action="Index"
+                   class="btn btn-vet-outline btn-sm" title="Temizle">
+                    <i class="bi bi-x-lg"></i>
+                </a>
+            }
+        </div>
+    </form>
+</div>
+
+<div class="vet-card overflow-hidden">
+    @if (Model.Appointments.Count == 0)
+    {
+        <div class="p-5 text-center text-muted">
+            <i class="bi bi-calendar-x fs-1 d-block mb-2 opacity-50"></i>
+            Seçilen filtrelere uygun randevu bulunamadı.
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr class="small text-muted">
+                        <th class="ps-4">Tarih / Saat</th>
+                        <th>Hasta &amp; Sahibi</th>
+                        <th>Veteriner &amp; Hizmet</th>
+                        <th>Ücret</th>
+                        <th>Durum</th>
+                        <th class="text-end pe-4">İşlemler</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model.Appointments)
+                    {
+                        var canApprove = item.Status == AppointmentStatus.Pending &&
+                            !AppointmentStatusHelper.HasStarted(item.AppointmentDate, item.StartTime, today, currentTime);
+                        var canCancel = AppointmentStatusHelper.CanMemberCancel(item.Status, item.AppointmentDate, item.StartTime, today, currentTime);
+                        var badgeCss = AppointmentStatusHelper.GetDisplayBadgeCss(item.Status, item.AppointmentDate, item.StartTime, item.EndTime, today, currentTime);
+                        var badgeLabel = AppointmentStatusHelper.GetDisplayLabel(item.Status, item.AppointmentDate, item.StartTime, item.EndTime, today, currentTime);
+
+                        <tr>
+                            <td class="ps-4 small">
+                                <div class="fw-semibold">@item.AppointmentDate.ToString("dd.MM.yyyy")</div>
+                                <div class="text-muted">@item.StartTime.ToString("HH:mm")–@item.EndTime.ToString("HH:mm")</div>
+                            </td>
+                            <td class="small">
+                                <div class="fw-semibold">@item.PetName <span class="text-muted fw-normal">(@item.PetSpecies)</span></div>
+                                <div class="text-muted">@item.OwnerName</div>
+                            </td>
+                            <td class="small">
+                                <div class="fw-semibold">@item.ServiceName</div>
+                                <div class="text-muted">@item.VeterinarianName</div>
+                            </td>
+                            <td class="small fw-semibold">@item.Price.ToString("N0") ₺</td>
+                            <td>
+                                <span class="badge rounded-pill @badgeCss">@badgeLabel</span>
+                            </td>
+                            <td class="text-end pe-4">
+                                <div class="d-inline-flex gap-1">
+                                    <a asp-area="Admin" asp-controller="Appointments" asp-action="Details" asp-route-id="@item.Id"
+                                       class="btn btn-sm btn-vet-outline rounded-2" title="Detay">
+                                        <i class="bi bi-eye"></i>
+                                    </a>
+
+                                    @if (canApprove)
+                                    {
+                                        <form asp-area="Admin" asp-controller="Appointments" asp-action="Approve" asp-route-id="@item.Id"
+                                              method="post" class="d-inline">
+                                            <button type="submit" class="btn btn-sm btn-success rounded-2" title="Onayla">
+                                                <i class="bi bi-check-lg"></i>
+                                            </button>
+                                        </form>
+                                        <button type="button"
+                                                class="btn btn-sm btn-outline-danger rounded-2"
+                                                title="Reddet"
+                                                data-bs-toggle="modal"
+                                                data-bs-target="#adminRejectModal"
+                                                data-appointment-id="@item.Id"
+                                                data-appointment-summary="@($"{item.PetName} — {item.ServiceName} ({item.AppointmentDate:dd.MM.yyyy} {item.StartTime:HH\\:mm})")">
+                                            <i class="bi bi-x-lg"></i>
+                                        </button>
+                                    }
+                                    else if (canCancel)
+                                    {
+                                        <button type="button"
+                                                class="btn btn-sm btn-outline-danger rounded-2"
+                                                title="İptal Et"
+                                                data-bs-toggle="modal"
+                                                data-bs-target="#adminCancelModal"
+                                                data-appointment-id="@item.Id"
+                                                data-appointment-summary="@($"{item.PetName} — {item.ServiceName} ({item.AppointmentDate:dd.MM.yyyy} {item.StartTime:HH\\:mm})")">
+                                            <i class="bi bi-x-circle"></i>
+                                        </button>
+                                    }
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+<!-- Reddet Modalı -->
+<div class="modal fade" id="adminRejectModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow rounded-4">
+            <div class="modal-header border-bottom-0 pb-0">
+                <h5 class="modal-title fw-bold text-danger">
+                    <i class="bi bi-x-circle me-2"></i>Randevuyu Reddet
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
+            </div>
+            <form id="adminRejectForm" asp-area="Admin" asp-controller="Appointments" asp-action="Reject" method="post">
+                <div class="modal-body">
+                    <p class="small mb-3"><strong id="adminRejectSummary"></strong> talebini reddetmek istediğinize emin misiniz?</p>
+                    <label for="adminRejectReason" class="form-label small fw-semibold">Red Gerekçesi (İsteğe Bağlı)</label>
+                    <input type="text" id="adminRejectReason" name="reason" maxlength="500" class="form-control form-control-sm"
+                           placeholder="Örn: Klinik yoğunluğu nedeniyle uygun değil..." />
+                </div>
+                <div class="modal-footer border-top-0 pt-0">
+                    <button type="button" class="btn btn-vet-outline btn-sm" data-bs-dismiss="modal">Vazgeç</button>
+                    <button type="submit" class="btn btn-danger btn-sm px-3 fw-semibold">Reddet</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- İptal Modalı -->
+<div class="modal fade" id="adminCancelModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow rounded-4">
+            <div class="modal-header border-bottom-0 pb-0">
+                <h5 class="modal-title fw-bold text-danger">
+                    <i class="bi bi-x-circle me-2"></i>Randevuyu İptal Et
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
+            </div>
+            <form id="adminCancelForm" asp-area="Admin" asp-controller="Appointments" asp-action="Cancel" method="post">
+                <div class="modal-body">
+                    <p class="small mb-3"><strong id="adminCancelSummary"></strong> randevusunu iptal etmek istediğinize emin misiniz?</p>
+                    <label for="adminCancelReason" class="form-label small fw-semibold">İptal Nedeni (İsteğe Bağlı)</label>
+                    <input type="text" id="adminCancelReason" name="reason" maxlength="500" class="form-control form-control-sm"
+                           placeholder="Örn: Planlama değişikliği nedeniyle..." />
+                </div>
+                <div class="modal-footer border-top-0 pt-0">
+                    <button type="button" class="btn btn-vet-outline btn-sm" data-bs-dismiss="modal">Vazgeç</button>
+                    <button type="submit" class="btn btn-danger btn-sm px-3 fw-semibold">İptal Et</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function bindAdminModal(modalId, formId, summaryId, actionPrefix, inputId) {
+            const modal = document.getElementById(modalId);
+            if (!modal) return;
+            modal.addEventListener('show.bs.modal', function (event) {
+                const trigger = event.relatedTarget;
+                const id = trigger.getAttribute('data-appointment-id');
+                const summary = trigger.getAttribute('data-appointment-summary');
+                document.getElementById(summaryId).textContent = summary;
+                document.getElementById(formId).action = actionPrefix + id;
+                if (inputId) document.getElementById(inputId).value = '';
+            });
+        }
+
+        bindAdminModal('adminRejectModal', 'adminRejectForm', 'adminRejectSummary', '/Admin/Appointments/Reject/', 'adminRejectReason');
+        bindAdminModal('adminCancelModal', 'adminCancelForm', 'adminCancelSummary', '/Admin/Appointments/Cancel/', 'adminCancelReason');
+    </script>
+}

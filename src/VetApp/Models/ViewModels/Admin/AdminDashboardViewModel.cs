@@ -8,4 +8,6 @@ public class AdminDashboardViewModel
     public int ActiveVeterinarianCount { get; set; }
     public int ActiveMemberCount { get; set; }
     public int PendingAppointmentCount { get; set; }
+
+    public RevenueReportViewModel RevenueReport { get; set; } = new();
 }

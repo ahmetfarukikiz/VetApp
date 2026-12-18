@@ -1,0 +1,168 @@
+@model AdminAppointmentDetailsViewModel
+@{
+    ViewData["Title"] = $"Randevu #{Model.Id}";
+    var today = ClinicTimeHelper.Today;
+    var currentTime = ClinicTimeHelper.CurrentTime;
+    var canApprove = Model.Status == AppointmentStatus.Pending &&
+        !AppointmentStatusHelper.HasStarted(Model.AppointmentDate, Model.StartTime, today, currentTime);
+    var canCancel = AppointmentStatusHelper.CanMemberCancel(Model.Status, Model.AppointmentDate, Model.StartTime, today, currentTime);
+    var badgeCss = AppointmentStatusHelper.GetDisplayBadgeCss(Model.Status, Model.AppointmentDate, Model.StartTime, Model.EndTime, today, currentTime);
+    var badgeLabel = AppointmentStatusHelper.GetDisplayLabel(Model.Status, Model.AppointmentDate, Model.StartTime, Model.EndTime, today, currentTime);
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <span class="vet-section-eyebrow mb-1">Admin Paneli · Randevu #@Model.Id</span>
+        <h2 class="vet-section-title mb-0">@Model.ServiceName</h2>
+    </div>
+    <a asp-area="Admin" asp-controller="Appointments" asp-action="Index" class="btn btn-vet-outline btn-sm px-3 py-2">
+        <i class="bi bi-arrow-left me-1"></i>Tüm Randevulara Dön
+    </a>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="vet-card p-4 h-100">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pb-3 mb-3 border-bottom">
+                <span class="badge rounded-pill px-3 py-2 @badgeCss">@badgeLabel</span>
+                <span class="vet-price-badge">@Model.Price.ToString("N0") ₺</span>
+            </div>
+
+            <div class="row g-3 mb-4">
+                <div class="col-sm-6">
+                    <div class="small text-muted">Randevu Tarihi</div>
+                    <div class="fw-semibold">
+                        @Model.AppointmentDate.ToString("dd.MM.yyyy") (@TurkishDayHelper.GetDayName(Model.AppointmentDate.DayOfWeek))
+                    </div>
+                </div>
+                <div class="col-sm-6">
+                    <div class="small text-muted">Saat &amp; Süre</div>
+                    <div class="fw-semibold">@Model.StartTime.ToString("HH:mm") – @Model.EndTime.ToString("HH:mm") (@Model.DurationMinutes dk)</div>
+                </div>
+                <div class="col-sm-6">
+                    <div class="small text-muted">Veteriner Hekim</div>
+                    <div class="fw-semibold">@Model.VeterinarianName</div>
+                </div>
+                <div class="col-sm-6">
+                    <div class="small text-muted">Hasta</div>
+                    <div class="fw-semibold">@Model.PetName <span class="text-muted fw-normal small">(@Model.PetSpecies · @Model.PetBreed)</span></div>
+                </div>
+                <div class="col-sm-6">
+                    <div class="small text-muted">Hayvan Sahibi</div>
+                    <div class="fw-semibold">@Model.OwnerName</div>
+                </div>
+                <div class="col-sm-6">
+                    <div class="small text-muted">İletişim</div>
+                    <div class="fw-semibold">@(Model.OwnerPhone ?? "—")</div>
+                    @if (!string.IsNullOrWhiteSpace(Model.OwnerEmail) && !Model.OwnerEmail.StartsWith("deleted_"))
+                    {
+                        <div class="small text-muted">@Model.OwnerEmail</div>
+                    }
+                </div>
+            </div>
+
+            @if (!string.IsNullOrWhiteSpace(Model.OwnerNotes))
+            {
+                <div class="p-3 rounded-3 bg-light mb-3">
+                    <div class="small fw-semibold text-muted mb-1">
+                        <i class="bi bi-chat-left-text me-1"></i>Hayvan Sahibinin Notu
+                    </div>
+                    <p class="small mb-0">@Model.OwnerNotes</p>
+                </div>
+            }
+
+            @if (!string.IsNullOrWhiteSpace(Model.ExaminationNotes))
+            {
+                <div class="p-3 rounded-3 mb-3" style="background-color: var(--vet-success-soft); border: 1px solid rgba(43, 138, 110, 0.25);">
+                    <div class="small fw-semibold text-success mb-1">
+                        <i class="bi bi-journal-medical me-1"></i>Veteriner Muayene Notu
+                    </div>
+                    <p class="small mb-0" style="white-space: pre-line;">@Model.ExaminationNotes</p>
+                </div>
+            }
+
+            @if (!string.IsNullOrWhiteSpace(Model.StatusReason))
+            {
+                <div class="p-3 rounded-3 border bg-light mb-3">
+                    <div class="small fw-semibold mb-1"><i class="bi bi-info-circle me-1"></i>Durum Açıklaması</div>
+                    <p class="small mb-0">@Model.StatusReason</p>
+                </div>
+            }
+
+            <div class="small text-muted pt-3 border-top d-flex flex-wrap justify-content-between gap-2">
+                <span>Oluşturulma: @Model.CreatedAtUtc.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</span>
+                @if (Model.UpdatedAtUtc.HasValue)
+                {
+                    <span>Son Güncelleme: @Model.UpdatedAtUtc.Value.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</span>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="vet-card p-4 h-100">
+            <h5 class="fw-bold mb-3" style="color: var(--vet-primary);">
+                <i class="bi bi-sliders me-2"></i>Yönetici İşlemleri
+            </h5>
+
+            @if (canApprove)
+            {
+                <form asp-area="Admin" asp-controller="Appointments" asp-action="Approve" asp-route-id="@Model.Id" method="post" class="mb-4">
+                    <input type="hidden" name="returnTo" value="details" />
+                    <button type="submit" class="btn btn-success w-100 fw-semibold py-2">
+                        <i class="bi bi-check2-circle me-2"></i>Randevuyu Onayla
+                    </button>
+                </form>
+
+                <div class="pt-3 border-top">
+                    <form asp-area="Admin" asp-controller="Appointments" asp-action="Reject" asp-route-id="@Model.Id" method="post">
+                        <input type="hidden" name="returnTo" value="details" />
+                        <div class="mb-3">
+                            <label for="detailAdminRejectReason" class="form-label small fw-semibold">Red Gerekçesi (İsteğe Bağlı)</label>
+                            <textarea id="detailAdminRejectReason" name="reason" rows="2" maxlength="500" class="form-control form-control-sm"
+                                      placeholder="Red gerekçesini belirtebilirsiniz..."></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-outline-danger w-100 fw-semibold">
+                            <i class="bi bi-x-circle me-2"></i>Randevuyu Reddet
+                        </button>
+                    </form>
+                </div>
+            }
+            else if (canCancel)
+            {
+                <p class="small text-muted mb-3">
+                    Onaylanmış bu randevuyu başlangıç saatinden önce iptal edebilirsiniz. Muayene tamamlama ve not girişi ilgili veteriner hekim tarafından yapılır.
+                </p>
+
+                <form asp-area="Admin" asp-controller="Appointments" asp-action="Cancel" asp-route-id="@Model.Id" method="post">
+                    <input type="hidden" name="returnTo" value="details" />
+                    <div class="mb-3">
+                        <label for="detailAdminCancelReason" class="form-label small fw-semibold">İptal Nedeni (İsteğe Bağlı)</label>
+                        <input type="text" id="detailAdminCancelReason" name="reason" maxlength="500" class="form-control form-control-sm"
+                               placeholder="İptal nedenini belirtebilirsiniz..." />
+                    </div>
+                    <button type="submit" class="btn btn-outline-danger w-100 fw-semibold">
+                        <i class="bi bi-x-circle me-2"></i>Randevuyu İptal Et
+                    </button>
+                </form>
+            }
+            else
+            {
+                <div class="p-4 text-center bg-light rounded-3 text-muted">
+                    <i class="bi bi-info-circle fs-2 d-block mb-2 opacity-50"></i>
+                    <div class="fw-semibold small mb-1">@badgeLabel</div>
+                    <small>
+                        @if (Model.Status == AppointmentStatus.Approved)
+                        {
+                            <text>Randevu saati geldiği veya geçtiği için sonuçlandırma işlemi ilgili veteriner hekim tarafından yapılır.</text>
+                        }
+                        else
+                        {
+                            <text>Bu randevu için yönetici işlemi gerekmemektedir.</text>
+                        }
+                    </small>
+                </div>
+            }
+        </div>
+    </div>
+</div>

@@ -67,6 +67,7 @@ builder.Services.AddScoped<PetService>();
 builder.Services.AddScoped<AppointmentService>();
 builder.Services.AddScoped<VetProfileService>();
 builder.Services.AddScoped<VaccinationService>();
+builder.Services.AddScoped<ReportService>();
 
 builder.Services.AddControllersWithViews(options =>
 {

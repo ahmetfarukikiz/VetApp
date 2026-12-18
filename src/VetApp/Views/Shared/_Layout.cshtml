@@ -253,9 +253,9 @@
                                asp-area="Admin" asp-controller="Members" asp-action="Index">
                                 <span><i class="bi bi-people me-2"></i>Üyeler</span>
                             </a>
-                            <a class="vet-panel-link disabled-soon" href="#" aria-disabled="true">
+                            <a class="vet-panel-link @SidebarActive("Admin", "Appointments")"
+                               asp-area="Admin" asp-controller="Appointments" asp-action="Index">
                                 <span><i class="bi bi-calendar-range me-2"></i>Tüm Randevular</span>
-                                <span class="badge bg-secondary-subtle text-secondary rounded-pill">Yakında</span>
                             </a>
                         }
                     </div>
