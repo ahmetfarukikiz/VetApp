@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using VetApp.Data;
 using VetApp.Entities;
 using VetApp.Helpers;
+using VetApp.Models.Dtos;
 using VetApp.Models.ViewModels.Vet;
 
 namespace VetApp.Services;
@@ -327,6 +328,88 @@ public class VaccinationService
         await _db.SaveChangesAsync();
 
         return ServiceResult<int>.Ok(petId);
+    }
+
+    public async Task<(PetVaccinationAccessOutcome Outcome, PetVaccinationReportDto? Report)> GetPetVaccinationReportForApiAsync(
+        int petId,
+        string currentUserId,
+        bool canViewAllPets)
+    {
+        var pet = await _db.Pets
+            .AsNoTracking()
+            .Where(p => p.Id == petId && (canViewAllPets || p.IsActive))
+            .OrderBy(p => p.Id)
+            .Select(p => new
+            {
+                p.Id,
+                p.OwnerId,
+                p.Name,
+                SpeciesName = p.Species.Name,
+                p.Breed,
+                Records = p.VaccinationRecords
+                    .OrderByDescending(v => v.AdministeredDate)
+                    .ThenByDescending(v => v.Id)
+                    .Select(v => new
+                    {
+                        v.Id,
+                        v.VaccineName,
+                        v.AdministeredDate,
+                        v.NextDueDate,
+                        v.Notes,
+                        RecordedBy = v.RecordedByUser != null ? v.RecordedByUser.FullName : null
+                    })
+                    .ToList()
+            })
+            .FirstOrDefaultAsync();
+
+        if (pet is null)
+            return (PetVaccinationAccessOutcome.NotFound, null);
+
+        if (!canViewAllPets && !string.Equals(pet.OwnerId, currentUserId, StringComparison.Ordinal))
+            return (PetVaccinationAccessOutcome.Forbidden, null);
+
+        var today = ClinicTimeHelper.Today;
+
+        string ClassifyStatus(DateOnly? nextDue)
+        {
+            if (!nextDue.HasValue) return "Tek Doz";
+            if (nextDue.Value < today) return "Süresi Geçti";
+            if (nextDue.Value <= today.AddDays(30)) return "Yaklaşıyor";
+            return "Planlandı";
+        }
+
+        var allDtos = pet.Records
+            .Select(v => new VaccinationRecordDto(
+                v.Id,
+                v.VaccineName,
+                v.AdministeredDate,
+                v.NextDueDate,
+                ClassifyStatus(v.NextDueDate),
+                v.Notes,
+                v.RecordedBy))
+            .ToList();
+
+        var overdue = allDtos
+            .Where(v => v.NextDueDate.HasValue && v.NextDueDate.Value < today)
+            .OrderBy(v => v.NextDueDate)
+            .ToList();
+
+        var upcoming = allDtos
+            .Where(v => v.NextDueDate.HasValue && v.NextDueDate.Value >= today)
+            .OrderBy(v => v.NextDueDate)
+            .ToList();
+
+        var report = new PetVaccinationReportDto(
+            pet.Id,
+            pet.Name,
+            pet.SpeciesName,
+            pet.Breed,
+            allDtos.Count,
+            overdue,
+            upcoming,
+            allDtos);
+
+        return (PetVaccinationAccessOutcome.Found, report);
     }
 
     private static string? ValidateVaccinationDates(DateOnly administeredDate, DateOnly? nextDueDate, DateOnly petBirthDate)

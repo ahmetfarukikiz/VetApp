@@ -1,0 +1,56 @@
+# İkizler Veteriner Kliniği — REST API Test İstekleri
+# Not: Korumalı uçları (.http dosyasından değil) tarayıcıda giriş yaptıktan sonra
+# https://localhost:7138/scalar/v1 üzerinden doğrudan oturum çereziyle de deneyebilirsiniz.
+# HTTP profiliyle çalışıyorsanız @baseUrl değerini http://localhost:5012 yapın.
+
+@baseUrl = https://localhost:7138
+
+### 1. OpenAPI Şeması (Development)
+GET {{baseUrl}}/openapi/v1.json
+Accept: application/json
+
+### 2. Tüm Aktif Veterinerler (Herkese Açık)
+GET {{baseUrl}}/api/vets
+Accept: application/json
+
+### 3. Veteriner Filtreleme — Uzmanlık / Hizmet / Gün / Arama
+GET {{baseUrl}}/api/vets?search=İsmail
+Accept: application/json
+
+### 4. Belirli Hizmete ve Güne Göre Veterinerler (Örn. Cumartesi = 6)
+GET {{baseUrl}}/api/vets?serviceId=1&dayOfWeek=6
+Accept: application/json
+
+### 5. Uygun Randevu Saatleri (Oturum Gerekli — Giriş Yoksa 401 Döner)
+GET {{baseUrl}}/api/appointments/available-slots?serviceId=1&date=2026-12-26
+Accept: application/json
+
+### 6. Belirli Veteriner İçin Uygun Randevu Saatleri (Oturum Gerekli)
+GET {{baseUrl}}/api/appointments/available-slots?serviceId=1&date=2026-12-26&vetId=1
+Accept: application/json
+
+### 7. Yeni Randevu Oluşturma (Yalnızca Üye Rolü — 201 Created)
+POST {{baseUrl}}/api/appointments
+Content-Type: application/json
+Accept: application/json
+
+{
+  "petId": 1,
+  "serviceId": 1,
+  "veterinarianProfileId": 1,
+  "appointmentDate": "2026-12-26",
+  "startTime": "11:00",
+  "ownerNotes": "Genel kontrol ve yıllık değerlendirme"
+}
+
+### 8. Evcil Hayvan Aşı Geçmişi (Hayvan Sahibi / Veteriner / Admin — Yetkisizse 403, Yoksa 404)
+GET {{baseUrl}}/api/pets/1/vaccinations
+Accept: application/json
+
+### 9. Klinik Net Ciro ve Performans Raporu (Yalnızca Admin — Diğer Roller 403)
+GET {{baseUrl}}/api/reports/revenue
+Accept: application/json
+
+### 10. Tarih Aralıklı Klinik Net Ciro Raporu (Yalnızca Admin)
+GET {{baseUrl}}/api/reports/revenue?from=2026-12-01&to=2026-12-31
+Accept: application/json

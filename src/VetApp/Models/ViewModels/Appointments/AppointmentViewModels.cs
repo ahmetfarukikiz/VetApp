@@ -104,4 +104,5 @@ public class CreateAppointmentViewModel
     public List<BookingPetOption> Pets { get; set; } = [];
     public List<BookingServiceOption> Services { get; set; } = [];
     public List<BookingVetOption> Veterinarians { get; set; } = [];
+    public List<DayOfWeek> ClinicOpenDays { get; set; } = [];
 }

@@ -467,6 +467,66 @@ html.sidebar-no-transition .vet-content-area {
     border-radius: 0.45rem;
 }
 
+.vet-quick-date-btn {
+    border: 1.5px solid var(--vet-border);
+    background-color: #fff;
+    color: var(--vet-ink);
+    border-radius: 0.65rem;
+    padding: 0.42rem 0.75rem;
+    font-size: 0.82rem;
+    line-height: 1.2;
+    transition: all 0.15s ease;
+    cursor: pointer;
+}
+
+.vet-quick-date-btn:hover {
+    border-color: var(--vet-primary);
+    background-color: var(--vet-primary-soft);
+    color: var(--vet-primary);
+}
+
+.vet-quick-date-btn.active {
+    border-color: var(--vet-primary);
+    background-color: var(--vet-primary);
+    color: #fff;
+}
+
+.vet-quick-date-btn .quick-date-day {
+    font-size: 0.72rem;
+    opacity: 0.75;
+}
+
+.vet-quick-date-btn.active .quick-date-day {
+    opacity: 0.9;
+}
+
+.vet-slot-btn {
+    border: 1.5px solid var(--vet-border);
+    background-color: #fff;
+    color: var(--vet-ink);
+    border-radius: 0.55rem;
+    padding: 0.4rem 0.7rem;
+    font-size: 0.84rem;
+    font-weight: 600;
+    min-width: 72px;
+    text-align: center;
+    transition: all 0.15s ease;
+    cursor: pointer;
+}
+
+.vet-slot-btn:hover {
+    border-color: var(--vet-primary);
+    background-color: var(--vet-primary-soft);
+    color: var(--vet-primary);
+}
+
+.vet-slot-btn.active {
+    border-color: var(--vet-primary);
+    background-color: var(--vet-primary);
+    color: #fff;
+    box-shadow: 0 2px 6px rgba(26, 79, 126, 0.22);
+}
+
 .vet-hours-row-today {
     background-color: var(--vet-primary-soft) !important;
     font-weight: 600;

@@ -3,8 +3,13 @@
 @model VetApp.Models.ViewModels.Appointments.CreateAppointmentViewModel
 @{
     ViewData["Title"] = "Yeni Randevu Al";
-    var minDate = ClinicTimeHelper.Today.ToString("yyyy-MM-dd");
-    var maxDate = ClinicTimeHelper.Today.AddDays(180).ToString("yyyy-MM-dd");
+    var clinicToday = ClinicTimeHelper.Today;
+    var clinicNowMinutes = ClinicTimeHelper.CurrentTime.Hour * 60 + ClinicTimeHelper.CurrentTime.Minute;
+    var minDate = clinicToday.ToString("yyyy-MM-dd");
+    var maxDate = clinicToday.AddDays(180).ToString("yyyy-MM-dd");
+    var isValidationPostback = !ViewData.ModelState.IsValid;
+
+    var clinicOpenDaysPayload = Model.ClinicOpenDays.Select(d => (int)d);
 
     var petPayload = Model.Pets.Select(p => new
     {
@@ -31,8 +36,10 @@
         serviceIds = v.ServiceIds,
         days = v.WorkingDays.Select(d => new
         {
+            dayOfWeek = (int)d.DayOfWeek,
             shortName = d.ShortDayName,
-            range = $"{d.StartTime:HH\\:mm}-{d.EndTime:HH\\:mm}"
+            range = $"{d.StartTime:HH\\:mm}-{d.EndTime:HH\\:mm}",
+            endMinutes = d.EndTime.Hour * 60 + d.EndTime.Minute
         })
     });
 }
@@ -99,7 +106,7 @@
                         </div>
                     </div>
 
-                    <div class="row g-3 mb-3">
+                    <div class="row g-3 mb-3 align-items-start">
                         <div class="col-md-6">
                             <label asp-for="VeterinarianProfileId" class="form-label fw-semibold"></label>
                             <select asp-for="VeterinarianProfileId" id="vetSelect" class="form-select">
@@ -113,27 +120,52 @@
                             <div id="vetFilterHint" class="form-text small"></div>
                         </div>
 
-                        <div class="col-md-3">
-                            <label asp-for="AppointmentDate" class="form-label fw-semibold"></label>
-                            <input asp-for="AppointmentDate" type="date" min="@minDate" max="@maxDate"
-                                   value="@Model.AppointmentDate.ToString("yyyy-MM-dd")" class="form-control" />
-                            <span asp-validation-for="AppointmentDate" class="text-danger small"></span>
-                        </div>
-
-                        <div class="col-md-3">
-                            <label asp-for="StartTime" class="form-label fw-semibold"></label>
-                            <input asp-for="StartTime" type="time"
-                                   value="@Model.StartTime.ToString("HH:mm")" class="form-control" />
-                            <span asp-validation-for="StartTime" class="text-danger small"></span>
+                        <div class="col-md-6">
+                            <!-- Seçili Hekimin Haftalık Müsaitlik Özeti -->
+                            <div id="vetScheduleBox" class="p-3 bg-light rounded-3 border d-none" style="margin-top: 1.9rem;">
+                                <div class="small fw-semibold mb-2" style="color: var(--vet-primary);">
+                                    <i class="bi bi-clock me-1"></i><span id="vetScheduleTitle"></span> — Çalışma Günleri
+                                </div>
+                                <div id="vetScheduleDays" class="d-flex flex-wrap gap-1"></div>
+                            </div>
                         </div>
                     </div>
 
-                    <!-- Seçili Hekimin Haftalık Müsaitlik Özeti -->
-                    <div id="vetScheduleBox" class="p-3 bg-light rounded-3 border mb-3 d-none">
-                        <div class="small fw-semibold mb-2" style="color: var(--vet-primary);">
-                            <i class="bi bi-clock me-1"></i><span id="vetScheduleTitle"></span> — Müsait Çalışma Saatleri
+                    <!-- Tek Birleşik Randevu Tarihi Seçimi -->
+                    <div id="dateSelectionCard" class="p-3 rounded-3 border bg-white mb-3">
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                            <label for="appointmentDateInput" class="small fw-semibold mb-0" style="color: var(--vet-primary);">
+                                <i class="bi bi-calendar-week me-1"></i>Randevu Tarihi
+                            </label>
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="text-muted small">Farklı tarih:</span>
+                                <input asp-for="AppointmentDate" id="appointmentDateInput" type="date" min="@minDate" max="@maxDate"
+                                       value="@Model.AppointmentDate.ToString("yyyy-MM-dd")"
+                                       class="form-control form-control-sm" style="width: auto;" />
+                            </div>
                         </div>
-                        <div id="vetScheduleDays" class="d-flex flex-wrap gap-1"></div>
+                        <div id="quickDateButtons" class="d-flex flex-wrap gap-2"></div>
+                        <div id="quickDateHint" class="small text-muted">
+                            Yaklaşan uygun günleri görmek için veteriner hekim seçiniz.
+                        </div>
+                        <span asp-validation-for="AppointmentDate" class="text-danger small d-block mt-1"></span>
+                    </div>
+
+                    <!-- Tek Birleşik Randevu Saati Seçimi (Canlı Uygun Saatler) -->
+                    <div id="availableSlotsSection" class="p-3 rounded-3 border bg-white mb-4">
+                        <input asp-for="StartTime" id="startTimeInput" type="hidden"
+                               value="@Model.StartTime.ToString("HH:mm")" />
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                            <span class="small fw-semibold" style="color: var(--vet-primary);">
+                                <i class="bi bi-clock-history me-1"></i>Randevu Saati
+                            </span>
+                            <span id="availableSlotsMeta" class="small text-muted"></span>
+                        </div>
+                        <div id="availableSlotsContainer" class="small text-muted">
+                            Uygun saatleri görmek için hizmet ve veteriner hekim seçiniz.
+                        </div>
+                        <div id="selectedRangeHint" class="small fw-semibold mt-2 d-none" style="color: var(--vet-success);"></div>
+                        <span asp-validation-for="StartTime" class="text-danger small d-block mt-1"></span>
                     </div>
 
                     <div class="mb-4">
@@ -141,12 +173,6 @@
                         <textarea asp-for="OwnerNotes" rows="3" class="form-control"
                                   placeholder="Varsa şikayet, belirti veya hekime iletmek istediğiniz kısa not..."></textarea>
                         <span asp-validation-for="OwnerNotes" class="text-danger small"></span>
-                    </div>
-
-                    <div class="alert alert-light border small text-muted mb-4">
-                        <i class="bi bi-info-circle me-1" style="color: var(--vet-primary);"></i>
-                        Randevunuz <strong>Onay Bekliyor</strong> durumunda oluşturulur. Seçtiğiniz saat, hizmet süresi boyunca hem hekimin
-                        müsaitliği hem mevcut randevularla çakışmaya karşı otomatik doğrulanır.
                     </div>
 
                     <div class="d-flex justify-content-end gap-2 pt-3 border-top">
@@ -164,23 +190,305 @@
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
     <script>
-        (function () {
+        (function ($) {
             const pets = @Html.Raw(JsonSerializer.Serialize(petPayload));
             const services = @Html.Raw(JsonSerializer.Serialize(servicePayload));
             const vets = @Html.Raw(JsonSerializer.Serialize(vetSchedulePayload));
+            const clinicOpenDays = @Html.Raw(JsonSerializer.Serialize(clinicOpenDaysPayload));
+            const todayIso = '@minDate';
+            const maxDateIso = '@maxDate';
+            const clinicNowMinutes = @clinicNowMinutes;
+            const isValidationPostback = @(isValidationPostback ? "true" : "false");
+
+            const turkishShortMonths = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
+            const turkishShortDays = ['Paz', 'Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt'];
 
             const petSelect = document.getElementById('petSelect');
             const serviceSelect = document.getElementById('serviceSelect');
             const vetSelect = document.getElementById('vetSelect');
+            const dateInput = document.getElementById('appointmentDateInput');
+            const startTimeInput = document.getElementById('startTimeInput');
             const serviceFilterHint = document.getElementById('serviceFilterHint');
             const vetFilterHint = document.getElementById('vetFilterHint');
             const scheduleBox = document.getElementById('vetScheduleBox');
             const scheduleTitle = document.getElementById('vetScheduleTitle');
             const scheduleDays = document.getElementById('vetScheduleDays');
+            const quickDateHint = document.getElementById('quickDateHint');
+            const quickDateButtons = document.getElementById('quickDateButtons');
+            const availableSlotsMeta = document.getElementById('availableSlotsMeta');
+            const availableSlotsContainer = document.getElementById('availableSlotsContainer');
+            const selectedRangeHint = document.getElementById('selectedRangeHint');
 
-            if (!petSelect || !serviceSelect || !vetSelect) return;
+            if (!petSelect || !serviceSelect || !vetSelect || !dateInput || !startTimeInput) return;
 
-            function filterServicesByPet() {
+            let activeSlotRequest = null;
+            let slotRequestToken = 0;
+            let loadedSlots = [];
+
+            function parseIsoDate(iso) {
+                const parts = (iso || '').split('-').map(Number);
+                if (parts.length !== 3 || parts.some(isNaN)) return null;
+                return new Date(parts[0], parts[1] - 1, parts[2]);
+            }
+
+            function toIsoDate(dateObj) {
+                const y = dateObj.getFullYear();
+                const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+                const d = String(dateObj.getDate()).padStart(2, '0');
+                return `${y}-${m}-${d}`;
+            }
+
+            function formatTurkishDate(iso) {
+                const dt = parseIsoDate(iso);
+                if (!dt) return iso;
+                const d = String(dt.getDate()).padStart(2, '0');
+                const m = String(dt.getMonth() + 1).padStart(2, '0');
+                return `${d}.${m}.${dt.getFullYear()}`;
+            }
+
+            function getSelectedService() {
+                const id = parseInt(serviceSelect.value, 10);
+                return services.find(s => s.id === id) || null;
+            }
+
+            function getSelectedVet() {
+                const id = parseInt(vetSelect.value, 10);
+                return vets.find(v => v.id === id) || null;
+            }
+
+            function isDateValidForVet(iso, vet, serviceDuration) {
+                const dt = parseIsoDate(iso);
+                if (!dt || iso < todayIso || iso > maxDateIso) return false;
+
+                const dow = dt.getDay();
+                if (!clinicOpenDays.includes(dow)) return false;
+
+                const vetDay = vet.days.find(d => d.dayOfWeek === dow);
+                if (!vetDay) return false;
+
+                if (iso === todayIso && clinicNowMinutes + serviceDuration >= vetDay.endMinutes) {
+                    return false;
+                }
+
+                return true;
+            }
+
+            function renderQuickDates(allowAutoSnap) {
+                const vet = getSelectedVet();
+                const svc = getSelectedService();
+                const duration = svc ? svc.duration : 15;
+
+                if (!vet || vet.days.length === 0) {
+                    quickDateButtons.innerHTML = '';
+                    quickDateHint.textContent = 'Yaklaşan uygun günleri görmek için veteriner hekim seçiniz.';
+                    quickDateHint.classList.remove('d-none');
+                    return;
+                }
+
+                const baseDate = parseIsoDate(todayIso);
+                const upcoming = [];
+
+                for (let offset = 0; offset < 45 && upcoming.length < 7; offset++) {
+                    const candidate = new Date(baseDate.getFullYear(), baseDate.getMonth(), baseDate.getDate() + offset);
+                    const iso = toIsoDate(candidate);
+                    if (iso > maxDateIso) break;
+
+                    if (isDateValidForVet(iso, vet, duration)) {
+                        upcoming.push({
+                            iso: iso,
+                            dateLabel: `${candidate.getDate()} ${turkishShortMonths[candidate.getMonth()]}`,
+                            dayLabel: offset === 0 ? 'Bugün' : turkishShortDays[candidate.getDay()]
+                        });
+                    }
+                }
+
+                if (upcoming.length === 0) {
+                    quickDateButtons.innerHTML = '';
+                    quickDateHint.textContent = 'Yakın tarihte ortak uygun çalışma günü bulunamadı. Yukarıdan farklı bir tarih seçebilirsiniz.';
+                    quickDateHint.classList.remove('d-none');
+                    return;
+                }
+
+                if (allowAutoSnap && !isDateValidForVet(dateInput.value, vet, duration)) {
+                    dateInput.value = upcoming[0].iso;
+                }
+
+                quickDateButtons.innerHTML = '';
+                upcoming.forEach(function (item) {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'vet-quick-date-btn d-flex flex-column align-items-center';
+                    btn.dataset.date = item.iso;
+
+                    if (dateInput.value === item.iso) {
+                        btn.classList.add('active');
+                    }
+
+                    const top = document.createElement('span');
+                    top.className = 'fw-semibold';
+                    top.textContent = item.dateLabel;
+
+                    const bottom = document.createElement('span');
+                    bottom.className = 'quick-date-day';
+                    bottom.textContent = item.dayLabel;
+
+                    btn.appendChild(top);
+                    btn.appendChild(bottom);
+
+                    btn.addEventListener('click', function () {
+                        dateInput.value = item.iso;
+                        syncQuickDateHighlight();
+                        loadAvailableSlots(true);
+                    });
+
+                    quickDateButtons.appendChild(btn);
+                });
+
+                quickDateHint.classList.add('d-none');
+            }
+
+            function syncQuickDateHighlight() {
+                const current = dateInput.value;
+                quickDateButtons.querySelectorAll('.vet-quick-date-btn').forEach(function (btn) {
+                    btn.classList.toggle('active', btn.dataset.date === current);
+                });
+            }
+
+            function updateSelectedSlotVisuals() {
+                const currentTime = (startTimeInput.value || '').slice(0, 5);
+                let matchedSlot = null;
+
+                availableSlotsContainer.querySelectorAll('.vet-slot-btn').forEach(function (btn) {
+                    const isMatch = btn.dataset.start === currentTime;
+                    btn.classList.toggle('active', isMatch);
+                    if (isMatch) {
+                        matchedSlot = { startTime: btn.dataset.start, endTime: btn.dataset.end };
+                    }
+                });
+
+                if (matchedSlot) {
+                    selectedRangeHint.textContent = `Seçili saat aralığı: ${matchedSlot.startTime} – ${matchedSlot.endTime}`;
+                    selectedRangeHint.classList.remove('d-none');
+                } else {
+                    selectedRangeHint.textContent = '';
+                    selectedRangeHint.classList.add('d-none');
+                }
+            }
+
+            function showSlotsMessage(text, isWarning) {
+                loadedSlots = [];
+                selectedRangeHint.textContent = '';
+                selectedRangeHint.classList.add('d-none');
+                availableSlotsContainer.innerHTML = '';
+
+                if (isWarning) {
+                    const box = document.createElement('div');
+                    box.className = 'alert alert-warning mb-0 py-2 px-3 small';
+                    box.textContent = text;
+                    availableSlotsContainer.appendChild(box);
+                } else {
+                    const msg = document.createElement('span');
+                    msg.className = 'text-muted';
+                    msg.textContent = text;
+                    availableSlotsContainer.appendChild(msg);
+                }
+            }
+
+            function loadAvailableSlots(autoSelectFirst) {
+                const selectedServiceId = parseInt(serviceSelect.value, 10);
+                const selectedVetId = parseInt(vetSelect.value, 10);
+                const selectedDate = dateInput.value;
+
+                if (activeSlotRequest) {
+                    activeSlotRequest.abort();
+                    activeSlotRequest = null;
+                }
+
+                if (isNaN(selectedServiceId) || isNaN(selectedVetId) || !selectedDate) {
+                    availableSlotsMeta.textContent = '';
+                    showSlotsMessage('Uygun saatleri görmek için hizmet, veteriner hekim ve tarih seçiniz.', false);
+                    return;
+                }
+
+                const requestId = ++slotRequestToken;
+                availableSlotsMeta.textContent = '';
+                selectedRangeHint.classList.add('d-none');
+                availableSlotsContainer.innerHTML =
+                    '<div class="d-flex align-items-center gap-2 text-muted py-1">' +
+                    '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>' +
+                    '<span>Uygun saatler kontrol ediliyor...</span>' +
+                    '</div>';
+
+                activeSlotRequest = $.ajax({
+                    url: '/api/appointments/available-slots',
+                    method: 'GET',
+                    dataType: 'json',
+                    data: {
+                        serviceId: selectedServiceId,
+                        date: selectedDate,
+                        vetId: selectedVetId
+                    }
+                })
+                .done(function (data) {
+                    if (requestId !== slotRequestToken) return;
+
+                    const vetEntry = data.veterinarians && data.veterinarians.length > 0
+                        ? data.veterinarians[0]
+                        : null;
+
+                    if (!vetEntry || !vetEntry.slots || vetEntry.slots.length === 0) {
+                        availableSlotsMeta.textContent = `${formatTurkishDate(data.date)} ${data.dayName}`;
+                        showSlotsMessage(data.message || 'Seçilen tarihte uygun boş saat bulunmamaktadır.', true);
+                        return;
+                    }
+
+                    loadedSlots = vetEntry.slots;
+                    availableSlotsMeta.textContent =
+                        `${formatTurkishDate(data.date)} ${data.dayName} · ${data.durationMinutes} dk · ${loadedSlots.length} uygun saat`;
+
+                    const wrapper = document.createElement('div');
+                    wrapper.className = 'd-flex flex-wrap gap-2';
+
+                    loadedSlots.forEach(function (slot) {
+                        const btn = document.createElement('button');
+                        btn.type = 'button';
+                        btn.className = 'vet-slot-btn';
+                        btn.dataset.start = slot.startTime;
+                        btn.dataset.end = slot.endTime;
+                        btn.title = `${slot.startTime} – ${slot.endTime}`;
+                        btn.textContent = slot.startTime;
+
+                        btn.addEventListener('click', function () {
+                            startTimeInput.value = slot.startTime;
+                            updateSelectedSlotVisuals();
+                        });
+
+                        wrapper.appendChild(btn);
+                    });
+
+                    availableSlotsContainer.innerHTML = '';
+                    availableSlotsContainer.appendChild(wrapper);
+
+                    const currentTime = (startTimeInput.value || '').slice(0, 5);
+                    const hasCurrent = loadedSlots.some(s => s.startTime === currentTime);
+                    if (!hasCurrent && autoSelectFirst) {
+                        startTimeInput.value = loadedSlots[0].startTime;
+                    }
+
+                    updateSelectedSlotVisuals();
+                })
+                .fail(function (xhr, statusText) {
+                    if (statusText === 'abort' || requestId !== slotRequestToken) return;
+
+                    availableSlotsMeta.textContent = '';
+                    const errMsg = xhr.responseJSON && xhr.responseJSON.error
+                        ? xhr.responseJSON.error
+                        : 'Uygun saatler şu anda yüklenemedi. Lütfen tekrar deneyin.';
+                    showSlotsMessage(errMsg, true);
+                });
+            }
+
+            function filterServicesByPet(isInitial) {
                 const selectedPetId = parseInt(petSelect.value, 10);
                 const currentServiceId = parseInt(serviceSelect.value, 10);
                 const selectedPet = pets.find(p => p.id === selectedPetId);
@@ -209,10 +517,10 @@
                     serviceFilterHint.textContent = 'Evcil hayvanınızı seçtiğinizde yalnızca o türe uygun hizmetler listelenir.';
                 }
 
-                filterVetsByService();
+                filterVetsByService(isInitial);
             }
 
-            function filterVetsByService() {
+            function filterVetsByService(isInitial) {
                 const selectedServiceId = parseInt(serviceSelect.value, 10);
                 const currentVetId = parseInt(vetSelect.value, 10);
 
@@ -240,36 +548,42 @@
                     vetFilterHint.textContent = '';
                 }
 
-                renderVetSchedule();
+                renderVetSchedule(isInitial);
             }
 
-            function renderVetSchedule() {
-                const selectedVetId = parseInt(vetSelect.value, 10);
-                const vet = vets.find(v => v.id === selectedVetId);
+            function renderVetSchedule(isInitial) {
+                const vet = getSelectedVet();
 
                 if (!vet || vet.days.length === 0) {
                     scheduleBox.classList.add('d-none');
-                    return;
+                } else {
+                    scheduleTitle.textContent = vet.name;
+                    scheduleDays.innerHTML = '';
+
+                    vet.days.forEach(function (d) {
+                        const pill = document.createElement('span');
+                        pill.className = 'vet-day-pill';
+                        pill.textContent = `${d.shortName} ${d.range}`;
+                        scheduleDays.appendChild(pill);
+                    });
+
+                    scheduleBox.classList.remove('d-none');
                 }
 
-                scheduleTitle.textContent = vet.name;
-                scheduleDays.innerHTML = '';
-
-                vet.days.forEach(function (d) {
-                    const pill = document.createElement('span');
-                    pill.className = 'vet-day-pill';
-                    pill.textContent = `${d.shortName} ${d.range}`;
-                    scheduleDays.appendChild(pill);
-                });
-
-                scheduleBox.classList.remove('d-none');
+                const allowAutoSnap = !(isInitial && isValidationPostback);
+                renderQuickDates(allowAutoSnap);
+                loadAvailableSlots(allowAutoSnap);
             }
 
-            petSelect.addEventListener('change', filterServicesByPet);
-            serviceSelect.addEventListener('change', filterVetsByService);
-            vetSelect.addEventListener('change', renderVetSchedule);
+            petSelect.addEventListener('change', function () { filterServicesByPet(false); });
+            serviceSelect.addEventListener('change', function () { filterVetsByService(false); });
+            vetSelect.addEventListener('change', function () { renderVetSchedule(false); });
+            dateInput.addEventListener('change', function () {
+                syncQuickDateHighlight();
+                loadAvailableSlots(true);
+            });
 
-            filterServicesByPet();
-        })();
+            filterServicesByPet(true);
+        })(jQuery);
     </script>
 }
