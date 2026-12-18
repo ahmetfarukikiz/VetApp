@@ -207,9 +207,9 @@
                                asp-area="" asp-controller="Profile" asp-action="Index">
                                 <span><i class="bi bi-person-gear me-2"></i>Hesabım &amp; Profil</span>
                             </a>
-                            <a class="vet-panel-link disabled-soon" href="#" aria-disabled="true">
+                            <a class="vet-panel-link @SidebarActive("", "Tokens")"
+                               asp-area="" asp-controller="Tokens" asp-action="Index">
                                 <span><i class="bi bi-key me-2"></i>MCP Anahtarı</span>
-                                <span class="badge bg-secondary-subtle text-secondary rounded-pill">Modül 14</span>
                             </a>
                         }
                         else if (User.IsInRole(Roles.Veterinarian))

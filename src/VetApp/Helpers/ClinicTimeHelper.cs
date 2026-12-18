@@ -8,6 +8,9 @@ public static class ClinicTimeHelper
     public static DateOnly Today => DateOnly.FromDateTime(Now);
     public static TimeOnly CurrentTime => TimeOnly.FromDateTime(Now);
 
+    public static DateTime FromUtc(DateTime utcDateTime) =>
+        TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utcDateTime, DateTimeKind.Utc), ClinicTimeZone);
+
     private static TimeZoneInfo ResolveIstanbulTimeZone()
     {
         string[] candidateIds = ["Europe/Istanbul", "Turkey Standard Time"];

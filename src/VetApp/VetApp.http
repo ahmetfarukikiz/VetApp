@@ -54,3 +54,28 @@ Accept: application/json
 ### 10. Tarih Aralıklı Klinik Net Ciro Raporu (Yalnızca Admin)
 GET {{baseUrl}}/api/reports/revenue?from=2026-12-01&to=2026-12-31
 Accept: application/json
+
+### 11. MCP Sunucusu — Tokensız İstek (401 Unauthorized Dönmeli)
+POST {{baseUrl}}/mcp
+Content-Type: application/json
+Accept: application/json, text/event-stream
+
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/list",
+  "params": {}
+}
+
+### 12. MCP Sunucusu — Bearer PAT ile Araçları Listeleme (Üye Panelindeki /Tokens Anahtarını Yazın)
+POST {{baseUrl}}/mcp
+Content-Type: application/json
+Accept: application/json, text/event-stream
+Authorization: Bearer <BURAYA_PAT_ANAHTARINI_YAZIN>
+
+{
+  "jsonrpc": "2.0",
+  "id": 2,
+  "method": "tools/list",
+  "params": {}
+}

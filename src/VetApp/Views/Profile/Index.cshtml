@@ -8,9 +8,14 @@
         <span class="vet-section-eyebrow mb-1">Üye Paneli</span>
         <h2 class="vet-section-title mb-0">Hesabım &amp; Profil</h2>
     </div>
-    <a asp-controller="Pets" asp-action="Index" class="btn btn-vet-outline btn-sm px-3 py-2">
-        <i class="bi bi-heart me-1"></i>Evcil Hayvanlarım
-    </a>
+    <div class="d-flex flex-wrap gap-2">
+        <a asp-controller="Tokens" asp-action="Index" class="btn btn-vet-outline btn-sm px-3 py-2">
+            <i class="bi bi-key me-1"></i>MCP Anahtarı
+        </a>
+        <a asp-controller="Pets" asp-action="Index" class="btn btn-vet-outline btn-sm px-3 py-2">
+            <i class="bi bi-heart me-1"></i>Evcil Hayvanlarım
+        </a>
+    </div>
 </div>
 
 <div class="row g-3 mb-4">

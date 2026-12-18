@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
@@ -5,7 +6,9 @@ using VetApp.Authentication;
 using VetApp.Data;
 using VetApp.Endpoints;
 using VetApp.Entities;
+using VetApp.Enums;
 using VetApp.Helpers;
+using VetApp.Mcp;
 using VetApp.Services;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -82,7 +85,14 @@ builder.Services.Configure<SecurityStampValidatorOptions>(options =>
     options.ValidationInterval = TimeSpan.FromSeconds(15);
 });
 
+// MCP sunucusu için Bearer Kişisel Erişim Anahtarı (PAT) kimlik doğrulama şeması
+builder.Services.AddAuthentication()
+    .AddScheme<AuthenticationSchemeOptions, PatAuthenticationHandler>(
+        PatAuthenticationDefaults.AuthenticationScheme,
+        _ => { });
+
 // İş Mantığı Servisleri
+builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<FileUploadService>();
 builder.Services.AddScoped<UserDeactivationService>();
 builder.Services.AddScoped<HomeService>();
@@ -96,6 +106,7 @@ builder.Services.AddScoped<AppointmentService>();
 builder.Services.AddScoped<VetProfileService>();
 builder.Services.AddScoped<VaccinationService>();
 builder.Services.AddScoped<ReportService>();
+builder.Services.AddScoped<TokenService>();
 
 builder.Services.AddControllersWithViews(options =>
 {
@@ -103,6 +114,35 @@ builder.Services.AddControllersWithViews(options =>
 });
 
 builder.Services.AddOpenApi();
+
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("McpInspectorDev", policy =>
+    {
+        policy.SetIsOriginAllowed(origin =>
+                Uri.TryCreate(origin, UriKind.Absolute, out var uri) &&
+                (uri.Host.Equals("localhost", StringComparison.OrdinalIgnoreCase) || uri.Host == "127.0.0.1"))
+            .AllowAnyHeader()
+            .AllowAnyMethod()
+            .WithExposedHeaders("Mcp-Session-Id");
+    });
+});
+
+builder.Services.AddMcpServer(options =>
+    {
+        options.ServerInfo = new()
+        {
+            Name = "ikizler-veteriner-mcp",
+            Version = "1.0.0"
+        };
+    })
+    .WithHttpTransport(options =>
+    {
+        // Her MCP araç çağrısı kendi HTTP DI kapsamını (DbContext + ClaimsPrincipal) kullanır;
+        // iptal edilen anahtarlar anında reddedilir ve yeniden başlatmalarda oturum hatası oluşmaz.
+        options.Stateless = true;
+    })
+    .WithTools<VetMcpTools>();
 
 var app = builder.Build();
 
@@ -120,9 +160,18 @@ if (!app.Environment.IsDevelopment())
     app.UseHsts();
 }
 
-app.UseHttpsRedirection();
+// Geliştirme ortamında MCP Inspector'ın http://localhost:5012/mcp üzerinden sertifika hatası almadan bağlanabilmesi için
+app.UseWhen(
+    ctx => !app.Environment.IsDevelopment() || !ctx.Request.Path.StartsWithSegments("/mcp"),
+    branch => branch.UseHttpsRedirection());
+
 app.UseStaticFiles();
 app.UseRouting();
+
+if (app.Environment.IsDevelopment())
+{
+    app.UseCors("McpInspectorDev");
+}
 
 app.UseAuthentication();
 app.UseAuthorization();
@@ -144,6 +193,17 @@ app.MapVetEndpoints();
 app.MapAppointmentApiEndpoints();
 app.MapPetApiEndpoints();
 app.MapReportEndpoints();
+
+// MCP Sunucusu (/mcp — yalnızca Bearer PAT ile doğrulanmış Hayvan Sahibi hesapları)
+var mcpEndpoint = app.MapMcp("/mcp")
+    .RequireAuthorization(policy =>
+        policy.AddAuthenticationSchemes(PatAuthenticationDefaults.AuthenticationScheme)
+              .RequireRole(Roles.Member));
+
+if (app.Environment.IsDevelopment())
+{
+    mcpEndpoint.RequireCors("McpInspectorDev");
+}
 
 app.MapControllerRoute(
     name: "areas",

@@ -1,0 +1,222 @@
+@using VetApp.Helpers
+@model VetApp.Models.ViewModels.Tokens.TokensIndexViewModel
+@{
+    ViewData["Title"] = "MCP Erişim Anahtarı";
+    var jsonSnippet = "{\n  \"servers\": {\n    \"ikizler-vet\": {\n      \"type\": \"http\",\n      \"url\": \"" + Model.McpEndpointUrl + "\",\n      \"headers\": {\n        \"Authorization\": \"Bearer <ANAHTARINIZ>\"\n      }\n    }\n  }\n}";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <span class="vet-section-eyebrow mb-1">Hesap &amp; Entegrasyon</span>
+        <h2 class="vet-section-title mb-0">MCP Erişim Anahtarları</h2>
+    </div>
+    <a asp-controller="Profile" asp-action="Index" class="btn btn-vet-outline btn-sm px-3 py-2">
+        <i class="bi bi-person-gear me-1"></i>Hesabıma Dön
+    </a>
+</div>
+
+@if (!string.IsNullOrEmpty(Model.NewlyCreatedRawToken))
+{
+    <div class="vet-card p-4 mb-4 border-success" style="background-color: #F0FAF6; border-color: var(--vet-success) !important;">
+        <div class="d-flex align-items-center gap-2 mb-2" style="color: var(--vet-success);">
+            <i class="bi bi-shield-check fs-5"></i>
+            <h5 class="fw-bold mb-0">Yeni Anahtarınız Hazır: @Model.NewlyCreatedTokenName</h5>
+        </div>
+        <p class="small text-muted mb-3">
+            Bu anahtar güvenlik nedeniyle <strong>yalnızca bu ekranda bir kez</strong> gösterilir. Sayfayı yenilediğinizde tekrar görüntülenemez; hemen kopyalayıp güvenli bir yere kaydedin.
+        </p>
+        <div class="input-group">
+            <input type="text"
+                   id="newlyCreatedTokenInput"
+                   class="form-control font-monospace bg-white fw-semibold"
+                   value="@Model.NewlyCreatedRawToken"
+                   readonly />
+            <button type="button"
+                    class="btn btn-vet-primary px-3"
+                    data-copy-target="#newlyCreatedTokenInput">
+                <i class="bi bi-clipboard me-1"></i><span>Kopyala</span>
+            </button>
+        </div>
+    </div>
+}
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <!-- Yeni Anahtar Oluştur -->
+        <div class="vet-card p-4 mb-4">
+            <h5 class="fw-bold mb-1" style="color: var(--vet-primary);">
+                <i class="bi bi-key me-2"></i>Yeni Anahtar Oluştur
+            </h5>
+            <p class="small text-muted mb-3">
+                Yapay zekâ asistanınızın (Claude Desktop, VS Code, MCP Inspector vb.) yalnızca sizin evcil hayvanlarınız, aşı takviminiz ve randevularınız üzerinde işlem yapabilmesi için kişisel bir anahtar oluşturun.
+            </p>
+
+            <form asp-action="Create" method="post" novalidate>
+                <div class="row g-2 align-items-start">
+                    <div class="col-sm-8">
+                        <label asp-for="NewTokenForm.Name" class="form-label small fw-semibold"></label>
+                        <input asp-for="NewTokenForm.Name"
+                               class="form-control"
+                               placeholder="Örn. MCP Inspector, VS Code, Claude Desktop" />
+                        <span asp-validation-for="NewTokenForm.Name" class="text-danger small"></span>
+                    </div>
+                    <div class="col-sm-4" style="padding-top: 1.9rem;">
+                        <button type="submit" class="btn btn-vet-primary w-100">
+                            <i class="bi bi-plus-circle me-1"></i>Anahtar Oluştur
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+
+        <!-- Mevcut Anahtarlar -->
+        <div class="vet-card p-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="fw-bold mb-0" style="color: var(--vet-primary);">
+                    <i class="bi bi-list-ul me-2"></i>Anahtarlarım
+                </h5>
+                <span class="badge rounded-pill" style="background-color: var(--vet-primary-soft); color: var(--vet-primary);">
+                    @Model.ActiveTokenCount aktif
+                </span>
+            </div>
+
+            @if (Model.Tokens.Count == 0)
+            {
+                <div class="text-center py-4 text-muted">
+                    <i class="bi bi-key fs-2 d-block mb-2 opacity-50"></i>
+                    <p class="mb-0 small">Henüz oluşturulmuş bir erişim anahtarınız bulunmuyor.</p>
+                </div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0">
+                        <thead>
+                            <tr class="small text-muted">
+                                <th>Anahtar Adı</th>
+                                <th>Ön Ek</th>
+                                <th>Oluşturulma</th>
+                                <th>Son Kullanım</th>
+                                <th>Durum</th>
+                                <th class="text-end">İşlem</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var token in Model.Tokens)
+                            {
+                                var createdLocal = ClinicTimeHelper.FromUtc(token.CreatedAtUtc);
+                                var lastUsedText = token.LastUsedAtUtc.HasValue
+                                    ? ClinicTimeHelper.FromUtc(token.LastUsedAtUtc.Value).ToString("dd.MM.yyyy HH:mm")
+                                    : "Henüz kullanılmadı";
+
+                                <tr class="@(token.IsRevoked ? "opacity-50" : "")">
+                                    <td class="fw-semibold">@token.Name</td>
+                                    <td><code class="small">@(token.TokenPrefix)...</code></td>
+                                    <td class="small text-muted">@createdLocal.ToString("dd.MM.yyyy HH:mm")</td>
+                                    <td class="small text-muted">@lastUsedText</td>
+                                    <td>
+                                        @if (token.IsRevoked)
+                                        {
+                                            <span class="badge bg-secondary-subtle text-secondary rounded-pill">İptal Edildi</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge rounded-pill" style="background-color: var(--vet-success-soft); color: var(--vet-success);">Aktif</span>
+                                        }
+                                    </td>
+                                    <td class="text-end">
+                                        @if (!token.IsRevoked)
+                                        {
+                                            <form asp-action="Revoke" asp-route-id="@token.Id" method="post" class="d-inline">
+                                                <button type="submit" class="btn btn-outline-danger btn-sm">
+                                                    <i class="bi bi-x-circle me-1"></i>İptal Et
+                                                </button>
+                                            </form>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <!-- Bağlantı Bilgileri & Kullanılabilir Araçlar -->
+        <div class="vet-card p-4 mb-4">
+            <h5 class="fw-bold mb-3" style="color: var(--vet-primary);">
+                <i class="bi bi-plug me-2"></i>MCP Bağlantı Bilgileri
+            </h5>
+
+            <div class="mb-3">
+                <label class="form-label small fw-semibold text-muted mb-1">Sunucu Adresi (Streamable HTTP)</label>
+                <div class="input-group input-group-sm">
+                    <input type="text" id="mcpUrlInput" class="form-control font-monospace bg-light" value="@Model.McpEndpointUrl" readonly />
+                    <button type="button" class="btn btn-vet-outline" data-copy-target="#mcpUrlInput">
+                        <i class="bi bi-clipboard"></i><span></span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label small fw-semibold text-muted mb-1">Yetkilendirme Başlığı (Header)</label>
+                <div class="p-2 rounded-2 bg-light border font-monospace small">
+                    Authorization: Bearer &lt;ANAHTARINIZ&gt;
+                </div>
+            </div>
+
+            <div class="mb-3">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                    <label class="form-label small fw-semibold text-muted mb-0">İstemci Yapılandırma Örneği (JSON)</label>
+                    <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none" data-copy-target="#mcpJsonSnippet">
+                        <i class="bi bi-clipboard me-1"></i><span>Kopyala</span>
+                    </button>
+                </div>
+                <pre id="mcpJsonSnippet" class="p-3 rounded-3 bg-dark text-light small mb-0" style="overflow-x: auto;">@jsonSnippet</pre>
+            </div>
+
+            <hr class="my-3" />
+
+            <h6 class="fw-bold small mb-2" style="color: var(--vet-primary);">Sunulan Araçlar</h6>
+            <ul class="list-unstyled small text-muted mb-0 d-flex flex-column gap-1">
+                <li><code>hayvanlarim</code> — Kayıtlı evcil hayvanlarınızı listeler</li>
+                <li><code>hizmetler</code> — Aktif klinik hizmetlerini ve ücretlerini listeler</li>
+                <li><code>uygun_saatler</code> — Hizmet ve tarihe göre boş hekim/saatleri getirir</li>
+                <li><code>asi_takvimi</code> — Seçtiğiniz hayvanınızın geçmiş ve yaklaşan aşılarını gösterir</li>
+                <li><code>randevularim</code> — Aktif ve geçmiş randevularınızı listeler</li>
+                <li><code>randevu_olustur</code> — Uygunluk kontrolü yaparak yeni randevu talebi açar</li>
+            </ul>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        (function () {
+            document.querySelectorAll('[data-copy-target]').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    const selector = btn.getAttribute('data-copy-target');
+                    const target = selector ? document.querySelector(selector) : null;
+                    if (!target) return;
+
+                    const text = target.value !== undefined ? target.value : target.textContent;
+                    if (!text) return;
+
+                    navigator.clipboard.writeText(text.trim()).then(function () {
+                        const label = btn.querySelector('span');
+                        const prevText = label ? label.textContent : '';
+                        if (label) label.textContent = prevText ? 'Kopyalandı' : '';
+                        btn.classList.add('btn-success');
+                        setTimeout(function () {
+                            if (label) label.textContent = prevText;
+                            btn.classList.remove('btn-success');
+                        }, 1600);
+                    });
+                });
+            });
+        })();
+    </script>
+}
