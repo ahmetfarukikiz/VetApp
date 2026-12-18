@@ -43,8 +43,8 @@
     @if (isAuthenticated)
     {
         <script>
-            // Sayfa geçişlerinde sol menünün açık/kapalı durumunu titreme olmadan koru (ilk girişte kapalı)
-            if (window.innerWidth >= 992 && localStorage.getItem('vetapp.sidebar.open') === 'true') {
+            // Masaüstünde giriş yapıldığında sol menüyü varsayılan olarak açık başlat; kullanıcı kapattıysa tercihini koru
+            if (window.innerWidth >= 992 && localStorage.getItem('vetapp.sidebar.open') !== 'false') {
                 document.documentElement.classList.add('sidebar-is-open', 'sidebar-no-transition');
             }
         </script>

@@ -58,8 +58,10 @@
         });
     });
 
-    // Çıkış yapıldığında veya hesap silindiğinde sol menü tercihini sıfırla ki yeni girişte kapalı başlasın
-    document.querySelectorAll('form[action$="/Account/Logout"], form[action$="/Profile/DeleteAccount"]').forEach(function (form) {
+    // Yeni giriş, kayıt, çıkış veya hesap silme anında sol menü tercihini sıfırla ki her oturum varsayılan açık başlasın
+    document.querySelectorAll(
+        'form[action$="/Account/Login"], form[action$="/Account/Register"], form[action$="/Account/Logout"], form[action$="/Profile/DeleteAccount"]'
+    ).forEach(function (form) {
         form.addEventListener('submit', function () {
             localStorage.removeItem(STORAGE_KEY);
         });
