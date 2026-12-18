@@ -91,6 +91,166 @@ flowchart TD
 
 ![Veritabanı ER Diyagramı](docs/diagrams/er-diagram.png)
 
+### Ara Tablolarla Birlikte Detaylı ER Diyagramı (Mermaid)
+
+```mermaid
+erDiagram
+    ApplicationUser ||--o| VeterinarianProfile : "has (if Vet)"
+    ApplicationUser ||--o{ Pet : "owns"
+    ApplicationUser ||--o{ Appointment : "books"
+    ApplicationUser ||--o{ VaccinationRecord : "records (if Vet)"
+    ApplicationUser ||--o{ PersonalAccessToken : "owns tokens"
+
+    Clinic ||--o{ ClinicWorkingHour : "has 7-day schedule"
+
+    VeterinarianProfile ||--o{ VeterinarianAvailability : "has 7-day slots"
+    VeterinarianProfile ||--o{ Appointment : "assigned to"
+
+    VeterinarianProfile ||--o{ VeterinarianSpecialties : "has"
+    Specialty ||--o{ VeterinarianSpecialties : "assigned in"
+
+    VeterinarianProfile ||--o{ VeterinarianServices : "performs"
+    ClinicServiceItem ||--o{ VeterinarianServices : "performed by"
+
+    ClinicServiceItem ||--o{ ServiceSpecies : "targets"
+    Species ||--o{ ServiceSpecies : "eligible in"
+
+    ClinicServiceItem ||--o{ Appointment : "booked for"
+
+    Species ||--o{ Pet : "classifies"
+    Pet ||--o{ VaccinationRecord : "has vaccines"
+    Pet ||--o{ Appointment : "subject of"
+
+    ApplicationUser {
+        string Id PK
+        string FullName
+        string Email UK
+        string PhoneNumber
+        string ProfilePhotoPath
+        bool IsActive
+        datetime CreatedAtUtc
+    }
+
+    PersonalAccessToken {
+        int Id PK
+        string UserId FK
+        string Name
+        string TokenHash UK
+        string TokenPrefix
+        datetime CreatedAtUtc
+        datetime LastUsedAtUtc
+        bool IsRevoked
+    }
+
+    Clinic {
+        int Id PK
+        string Name
+        string Description
+        string Address
+        string Phone
+        string Email
+    }
+
+    ClinicWorkingHour {
+        int Id PK
+        int ClinicId FK
+        int DayOfWeek
+        time OpenTime
+        time CloseTime
+        bool IsOpen
+    }
+
+    Specialty {
+        int Id PK
+        string Name UK
+    }
+
+    Species {
+        int Id PK
+        string Name UK
+    }
+
+    ClinicServiceItem {
+        int Id PK
+        string Name
+        string Description
+        int DurationMinutes
+        decimal Price
+        bool IsActive
+    }
+
+    VeterinarianProfile {
+        int Id PK
+        string UserId FK
+        string Bio
+    }
+
+    VeterinarianSpecialties {
+        int SpecialtiesId PK, FK
+        int VeterinariansId PK, FK
+    }
+
+    VeterinarianServices {
+        int ServicesId PK, FK
+        int VeterinariansId PK, FK
+    }
+
+    ServiceSpecies {
+        int ServicesId PK, FK
+        int TargetSpeciesId PK, FK
+    }
+
+    VeterinarianAvailability {
+        int Id PK
+        int VeterinarianProfileId FK
+        int DayOfWeek
+        time StartTime
+        time EndTime
+        bool IsAvailable
+    }
+
+    Pet {
+        int Id PK
+        string OwnerId FK
+        int SpeciesId FK
+        string Name
+        string Breed
+        date BirthDate
+        decimal WeightKg
+        string PhotoPath
+        bool IsActive
+    }
+
+    VaccinationRecord {
+        int Id PK
+        int PetId FK
+        string VaccineName
+        date AdministeredDate
+        date NextDueDate
+        string Notes
+        string RecordedByUserId FK
+    }
+
+    Appointment {
+        int Id PK
+        int PetId FK
+        string OwnerId FK
+        int VeterinarianProfileId FK
+        int ServiceId FK
+        date AppointmentDate
+        time StartTime
+        time EndTime
+        int DurationMinutesAtBooking
+        decimal PriceAtBooking
+        int Status
+        string OwnerNotes
+        string ExaminationNotes
+        string StatusReason
+        datetime CreatedAtUtc
+        datetime UpdatedAtUtc
+    }
+```
+
 ### Temel Tablolar
 * **`AspNetUsers` (`ApplicationUser`):** Tüm rollerin ortak kullanıcı hesabı (`FullName`, `IsActive`, `ProfilePhotoPath`, `CreatedAtUtc`).
 * **`Clinics` & `ClinicWorkingHours`:** Kliniğin iletişim bilgileri ve haftanın 7 günü için açık/kapalı + açılış/kapanış saatleri.
