@@ -97,6 +97,29 @@
         });
     });
 
+    // Başarı ve bilgi bildirimlerini (hata mesajları hariç) süre dolunca yumuşakça kapat
+    document.querySelectorAll('[data-auto-dismiss]').forEach(function (alertEl) {
+        const delay = parseInt(alertEl.getAttribute('data-auto-dismiss'), 10) || 5000;
+        let timerId = null;
+
+        function scheduleClose(ms) {
+            clearTimeout(timerId);
+            timerId = setTimeout(function () {
+                if (!alertEl.isConnected) return;
+                if (typeof bootstrap !== 'undefined' && bootstrap.Alert) {
+                    bootstrap.Alert.getOrCreateInstance(alertEl).close();
+                } else {
+                    alertEl.remove();
+                }
+            }, ms);
+        }
+
+        alertEl.addEventListener('mouseenter', function () { clearTimeout(timerId); });
+        alertEl.addEventListener('mouseleave', function () { scheduleClose(1500); });
+
+        scheduleClose(delay);
+    });
+
     // Sunucudan dönen doğrulama hatası varsa (özellikle sayfa altındaki şifre/hesap formları)
     // kullanıcıyı doğrudan hatalı alana kaydırıp odakla.
     const firstValidationError = document.querySelector(
