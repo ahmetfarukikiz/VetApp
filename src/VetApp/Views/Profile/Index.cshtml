@@ -26,7 +26,7 @@
             </div>
             <div>
                 <div class="small text-muted">Üyelik Tarihi</div>
-                <div class="fw-bold">@Model.CreatedAtUtc.ToLocalTime().ToString("dd.MM.yyyy")</div>
+                <div class="fw-bold">@VetApp.Helpers.ClinicTimeHelper.FromUtc(Model.CreatedAtUtc).ToString("dd.MM.yyyy")</div>
             </div>
         </div>
     </div>

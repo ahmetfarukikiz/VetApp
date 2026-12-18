@@ -1,0 +1,32 @@
+@{
+    var statusCode = ViewData["StatusCode"] as int? ?? 404;
+    var (title, message, icon) = statusCode switch
+    {
+        404 => ("Sayfa veya Kayıt Bulunamadı", "Aradığınız sayfa ya da kayıt mevcut değil, taşınmış olabilir veya erişim izniniz bulunmuyor.", "bi-search"),
+        403 => ("Erişim Engellendi", "Bu sayfayı veya işlemi görüntülemek için gerekli yetkiye sahip değilsiniz.", "bi-shield-exclamation"),
+        400 => ("Geçersiz İstek", "Gönderilen istek işlenemedi. Lütfen bilgilerinizi kontrol edip tekrar deneyin.", "bi-exclamation-circle"),
+        _ => ("Bir Sorun Oluştu", "İsteğiniz şu anda tamamlanamadı. Lütfen daha sonra tekrar deneyin.", "bi-exclamation-triangle")
+    };
+
+    ViewData["Title"] = $"{title} ({statusCode})";
+}
+
+<div class="row justify-content-center my-5">
+    <div class="col-md-7 col-lg-5">
+        <div class="vet-card p-5 text-center">
+            <div class="vet-icon-box accent mx-auto mb-3" style="width: 68px; height: 68px; font-size: 2rem;">
+                <i class="bi @icon"></i>
+            </div>
+            <div class="small fw-bold text-uppercase mb-1" style="color: var(--vet-accent); letter-spacing: 0.08em;">
+                HTTP @statusCode
+            </div>
+            <h2 class="fw-bold mb-2">@title</h2>
+            <p class="text-muted mb-4">@message</p>
+            <div class="d-flex justify-content-center gap-2">
+                <a asp-area="" asp-controller="Home" asp-action="Index" class="btn btn-vet-primary px-4">
+                    <i class="bi bi-house-door-fill me-2"></i>Ana Sayfaya Dön
+                </a>
+            </div>
+        </div>
+    </div>
+</div>

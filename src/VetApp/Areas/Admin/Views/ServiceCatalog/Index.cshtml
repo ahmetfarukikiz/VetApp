@@ -100,7 +100,7 @@
 
                                         <form asp-area="Admin" asp-controller="ServiceCatalog" asp-action="Delete" asp-route-id="@item.Id"
                                               method="post" class="d-inline"
-                                              onsubmit="return confirm('@confirmMessage.Replace("'", "\\'")');">
+                                              data-confirm="@confirmMessage">
                                             <button type="submit" class="btn btn-sm btn-outline-danger rounded-2"
                                                     title="@(item.AppointmentCount > 0 ? "Pasife Al" : "Sil")">
                                                 <i class="bi @(item.AppointmentCount > 0 ? "bi-archive" : "bi-trash")"></i>

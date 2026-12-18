@@ -67,7 +67,7 @@
                                 <small class="text-muted">@(member.Email.StartsWith("deleted_") ? "Silinmiş hesap" : member.Email)</small>
                             </td>
                             <td class="small">@(member.PhoneNumber ?? "-")</td>
-                            <td class="small">@member.CreatedAtUtc.ToLocalTime().ToString("dd.MM.yyyy")</td>
+                            <td class="small">@VetApp.Helpers.ClinicTimeHelper.FromUtc(member.CreatedAtUtc).ToString("dd.MM.yyyy")</td>
                             <td class="text-center">@member.PetCount</td>
                             <td class="text-center">@member.AppointmentCount</td>
                             <td class="text-center">

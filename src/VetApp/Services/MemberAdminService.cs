@@ -23,6 +23,7 @@ public class MemberAdminService
         var memberRoleId = await _db.Roles
             .AsNoTracking()
             .Where(r => r.Name == Roles.Member)
+            .OrderBy(r => r.Id)
             .Select(r => r.Id)
             .FirstOrDefaultAsync();
 

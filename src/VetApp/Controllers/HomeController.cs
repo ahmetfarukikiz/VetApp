@@ -28,4 +28,11 @@ public class HomeController : Controller
             RequestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier
         });
     }
+
+    [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
+    public new IActionResult StatusCode(int code)
+    {
+        ViewData["StatusCode"] = code;
+        return View();
+    }
 }

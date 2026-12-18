@@ -663,10 +663,11 @@ public class AppointmentService
         if (!AppointmentStatusHelper.CanMemberCancel(appointment.Status, appointment.AppointmentDate, appointment.StartTime, today, currentTime))
             return ServiceResult.Fail("Başlangıç saati gelmiş veya geçmiş bir randevu iptal edilemez.");
 
+        if (!TryNormalizeStatusReason(reason, "Randevu hayvan sahibi tarafından iptal edildi.", out var normalizedReason, out var reasonError))
+            return ServiceResult.Fail(reasonError!);
+
         appointment.Status = AppointmentStatus.Cancelled;
-        appointment.StatusReason = string.IsNullOrWhiteSpace(reason)
-            ? "Randevu hayvan sahibi tarafından iptal edildi."
-            : reason.Trim();
+        appointment.StatusReason = normalizedReason;
         appointment.UpdatedAtUtc = DateTime.UtcNow;
 
         await _db.SaveChangesAsync();
@@ -817,10 +818,11 @@ public class AppointmentService
         if (appointment.Status != AppointmentStatus.Pending)
             return ServiceResult.Fail("Yalnızca onay bekleyen randevular reddedilebilir.");
 
+        if (!TryNormalizeStatusReason(reason, "Randevu veteriner hekim tarafından reddedildi.", out var normalizedReason, out var reasonError))
+            return ServiceResult.Fail(reasonError!);
+
         appointment.Status = AppointmentStatus.Rejected;
-        appointment.StatusReason = string.IsNullOrWhiteSpace(reason)
-            ? "Randevu veteriner hekim tarafından reddedildi."
-            : reason.Trim();
+        appointment.StatusReason = normalizedReason;
         appointment.UpdatedAtUtc = DateTime.UtcNow;
 
         await _db.SaveChangesAsync();
@@ -880,10 +882,11 @@ public class AppointmentService
             return ServiceResult.Fail(
                 $"Randevu bitiş saati ({appointment.AppointmentDate:dd.MM.yyyy} {appointment.EndTime:HH\\:mm}) geçmeden gelmedi olarak işaretlenemez.");
 
+        if (!TryNormalizeStatusReason(reason, "Hasta randevuya katılım sağlamadı.", out var normalizedReason, out var reasonError))
+            return ServiceResult.Fail(reasonError!);
+
         appointment.Status = AppointmentStatus.NoShow;
-        appointment.StatusReason = string.IsNullOrWhiteSpace(reason)
-            ? "Hasta randevuya katılım sağlamadı."
-            : reason.Trim();
+        appointment.StatusReason = normalizedReason;
         appointment.UpdatedAtUtc = DateTime.UtcNow;
 
         await _db.SaveChangesAsync();
@@ -1053,10 +1056,11 @@ public class AppointmentService
         if (appointment.Status != AppointmentStatus.Pending)
             return ServiceResult.Fail("Yalnızca onay bekleyen randevular reddedilebilir.");
 
+        if (!TryNormalizeStatusReason(reason, "Randevu klinik yönetimi tarafından reddedildi.", out var normalizedReason, out var reasonError))
+            return ServiceResult.Fail(reasonError!);
+
         appointment.Status = AppointmentStatus.Rejected;
-        appointment.StatusReason = string.IsNullOrWhiteSpace(reason)
-            ? "Randevu klinik yönetimi tarafından reddedildi."
-            : reason.Trim();
+        appointment.StatusReason = normalizedReason;
         appointment.UpdatedAtUtc = DateTime.UtcNow;
 
         await _db.SaveChangesAsync();
@@ -1083,13 +1087,33 @@ public class AppointmentService
         if (AppointmentStatusHelper.HasStarted(appointment.AppointmentDate, appointment.StartTime, today, currentTime))
             return ServiceResult.Fail("Başlangıç saati gelmiş veya geçmiş bir randevu iptal edilemez.");
 
+        if (!TryNormalizeStatusReason(reason, "Randevu klinik yönetimi tarafından iptal edildi.", out var normalizedReason, out var reasonError))
+            return ServiceResult.Fail(reasonError!);
+
         appointment.Status = AppointmentStatus.Cancelled;
-        appointment.StatusReason = string.IsNullOrWhiteSpace(reason)
-            ? "Randevu klinik yönetimi tarafından iptal edildi."
-            : reason.Trim();
+        appointment.StatusReason = normalizedReason;
         appointment.UpdatedAtUtc = DateTime.UtcNow;
 
         await _db.SaveChangesAsync();
         return ServiceResult.Ok();
+    }
+
+    private static bool TryNormalizeStatusReason(
+        string? rawReason,
+        string defaultReason,
+        out string normalized,
+        out string? errorMessage)
+    {
+        var trimmed = string.IsNullOrWhiteSpace(rawReason) ? defaultReason : rawReason.Trim();
+        if (trimmed.Length > 500)
+        {
+            normalized = string.Empty;
+            errorMessage = "Açıklama metni en fazla 500 karakter olabilir.";
+            return false;
+        }
+
+        normalized = trimmed;
+        errorMessage = null;
+        return true;
     }
 }

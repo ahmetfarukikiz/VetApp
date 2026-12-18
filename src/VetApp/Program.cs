@@ -165,6 +165,14 @@ app.UseWhen(
     ctx => !app.Environment.IsDevelopment() || !ctx.Request.Path.StartsWithSegments("/mcp"),
     branch => branch.UseHttpsRedirection());
 
+// MVC sayfalarında 404/403 gibi durum kodları için kurumsal Türkçe hata ekranı göster (API ve MCP JSON yanıtlarını bozma)
+app.UseWhen(
+    ctx => !ctx.Request.Path.StartsWithSegments("/api")
+        && !ctx.Request.Path.StartsWithSegments("/mcp")
+        && !ctx.Request.Path.StartsWithSegments("/openapi")
+        && !ctx.Request.Path.StartsWithSegments("/scalar"),
+    branch => branch.UseStatusCodePagesWithReExecute("/Home/StatusCode", "?code={0}"));
+
 app.UseStaticFiles();
 app.UseRouting();
 

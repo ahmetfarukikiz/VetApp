@@ -97,6 +97,16 @@
         });
     });
 
+    // data-confirm özniteliğine sahip formlarda güvenli onay istemi (inline JS kaçış riskini önler)
+    document.querySelectorAll('form[data-confirm]').forEach(function (form) {
+        form.addEventListener('submit', function (event) {
+            const message = form.getAttribute('data-confirm');
+            if (message && !window.confirm(message)) {
+                event.preventDefault();
+            }
+        });
+    });
+
     // Başarı ve bilgi bildirimlerini (hata mesajları hariç) süre dolunca yumuşakça kapat
     document.querySelectorAll('[data-auto-dismiss]').forEach(function (alertEl) {
         const delay = parseInt(alertEl.getAttribute('data-auto-dismiss'), 10) || 5000;

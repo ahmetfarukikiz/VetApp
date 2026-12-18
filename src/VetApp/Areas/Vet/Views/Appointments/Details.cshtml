@@ -71,10 +71,10 @@
             }
 
             <div class="small text-muted pt-3 border-top d-flex flex-wrap justify-content-between gap-2">
-                <span>Talep: @Model.CreatedAtUtc.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</span>
+                <span>Talep: @VetApp.Helpers.ClinicTimeHelper.FromUtc(Model.CreatedAtUtc).ToString("dd.MM.yyyy HH:mm")</span>
                 @if (Model.UpdatedAtUtc.HasValue)
                 {
-                    <span>Güncelleme: @Model.UpdatedAtUtc.Value.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</span>
+                    <span>Güncelleme: @VetApp.Helpers.ClinicTimeHelper.FromUtc(Model.UpdatedAtUtc.Value).ToString("dd.MM.yyyy HH:mm")</span>
                 }
             </div>
         </div>

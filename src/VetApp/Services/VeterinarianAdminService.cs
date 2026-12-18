@@ -233,11 +233,14 @@ public class VeterinarianAdminService
             return scheduleValidation;
 
         var profile = await _db.VeterinarianProfiles
+            .AsSplitQuery()
             .Include(v => v.User)
             .Include(v => v.Specialties)
             .Include(v => v.Services)
             .Include(v => v.Availabilities)
-            .FirstOrDefaultAsync(v => v.Id == model.ProfileId);
+            .Where(v => v.Id == model.ProfileId)
+            .OrderBy(v => v.Id)
+            .FirstOrDefaultAsync();
 
         if (profile is null)
             return ServiceResult.Fail("Veteriner kaydı bulunamadı.");
@@ -368,7 +371,9 @@ public class VeterinarianAdminService
     {
         var profile = await _db.VeterinarianProfiles
             .Include(v => v.User)
-            .FirstOrDefaultAsync(v => v.Id == model.ProfileId);
+            .Where(v => v.Id == model.ProfileId)
+            .OrderBy(v => v.Id)
+            .FirstOrDefaultAsync();
 
         if (profile is null)
             return ServiceResult.Fail("Veteriner kaydı bulunamadı.");
@@ -387,6 +392,7 @@ public class VeterinarianAdminService
     {
         var userId = await _db.VeterinarianProfiles
             .Where(v => v.Id == profileId)
+            .OrderBy(v => v.Id)
             .Select(v => v.UserId)
             .FirstOrDefaultAsync();
 
